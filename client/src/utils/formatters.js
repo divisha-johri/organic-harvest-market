@@ -1,8 +1,14 @@
+const inrFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+
 /**
- * Formats a numeric amount into USD currency.
+ * Formats a numeric amount into Indian Rupees (₹).
  */
 export function formatCurrency(amount) {
-  return `$${Number(amount || 0).toFixed(2)}`;
+  return inrFormatter.format(Number(amount || 0));
 }
 
 /**

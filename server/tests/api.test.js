@@ -64,6 +64,8 @@ describe('GreenRoots REST API Integration Tests', () => {
     assert.equal(res.body.success, true);
     assert.equal(typeof res.body.message, 'string');
     assert.ok(res.body.data.timestamp);
+    assert.equal(res.body.data.database.status, 'connected');
+    assert.equal(res.body.data.database.readyState, 1);
   });
 
   it('POST /api/auth/register rejects duplicate email and invalid input', async () => {
@@ -429,6 +431,57 @@ describe('GreenRoots REST API Integration Tests', () => {
 
     await request(app)
       .delete(`/api/products/${zeroId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+  });
+
+  it('Concurrent orders for the last unit in stock never let stock go negative', async () => {
+    const limitedProd = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Last Basket Strawberries',
+        description: 'Only one basket left for concurrency test.',
+        category: 'Fruits',
+        price: 150,
+        unit: 'box',
+        stock: 1,
+        farm: seededFarmId,
+      });
+    assert.equal(limitedProd.status, 201);
+    const prodId = limitedProd.body.data.product._id;
+
+    const orderPayload = {
+      items: [{ productId: prodId, quantity: 1 }],
+      shippingAddress: {
+        fullName: 'Concurrent Shopper',
+        street: '42 Market St',
+        city: 'Pune',
+        state: 'MH',
+        postalCode: '411001',
+        phone: '9999999999',
+      },
+      paymentMethod: 'card',
+    };
+
+    const [resA, resB] = await Promise.all([
+      request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send(orderPayload),
+      request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${customer2Token}`)
+        .send(orderPayload),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    assert.deepEqual(statuses, [201, 409]);
+
+    const after = await request(app).get(`/api/products/${prodId}`);
+    assert.equal(after.body.data.product.stock, 0);
+
+    await request(app)
+      .delete(`/api/products/${prodId}`)
       .set('Authorization', `Bearer ${adminToken}`);
   });
 });

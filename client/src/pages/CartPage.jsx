@@ -59,7 +59,7 @@ export default function CartPage() {
                 </Link>
                 <p className="text-xs text-bark/65 mb-1">From {item.farmName}</p>
                 <p className="text-sm font-semibold text-forest">
-                  ${item.price.toFixed(2)} <span className="font-normal text-bark/60">/ {item.unit}</span>
+                  {formatCurrency(item.price)} <span className="font-normal text-bark/60">/ {item.unit}</span>
                 </p>
               </div>
 
@@ -86,7 +86,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="w-20 text-right font-bold text-forest">
-                  ${(item.price * item.quantity).toFixed(2)}
+                  {formatCurrency(item.price * item.quantity)}
                 </div>
 
                 <button
@@ -108,7 +108,7 @@ export default function CartPage() {
 
           {remainingForFreeShipping > 0 ? (
             <div className="rounded-xl bg-sage-soft/60 px-3.5 py-2.5 text-xs text-forest font-medium">
-              Add <strong>${remainingForFreeShipping.toFixed(2)}</strong> more for free farm delivery!
+              Add <strong>{formatCurrency(remainingForFreeShipping)}</strong> more for free farm delivery!
             </div>
           ) : (
             <div className="rounded-xl bg-sage-soft px-3.5 py-2.5 text-xs text-forest font-semibold">

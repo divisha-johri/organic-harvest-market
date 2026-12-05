@@ -5,6 +5,7 @@ import api, { getApiErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { formatCurrency } from '../utils/formatters';
 import EmptyState from '../components/EmptyState';
 
 export default function CheckoutPage() {
@@ -194,12 +195,12 @@ export default function CheckoutPage() {
           <h2 className="font-serif text-xl font-bold text-forest">Harvest Crate</h2>
           <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
             {items.map((item) => (
-              <div key={item.productId} className="flex justify-between text-xs">
+              <div key={item.productId} className="flex justify-between text-xs gap-2">
                 <span className="text-bark/80">
-                  {item.quantity} × {item.name}
+                  {item.quantity} × {item.name} ({formatCurrency(item.price)} / {item.unit})
                 </span>
-                <span className="font-semibold text-forest">
-                  ${(item.price * item.quantity).toFixed(2)}
+                <span className="font-semibold text-forest shrink-0">
+                  {formatCurrency(item.price * item.quantity)}
                 </span>
               </div>
             ))}
@@ -208,19 +209,19 @@ export default function CheckoutPage() {
           <div className="border-t border-bark/10 pt-3 space-y-2 text-sm">
             <div className="flex justify-between text-bark/75">
               <span>Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatCurrency(subtotal)}</span>
             </div>
             <div className="flex justify-between text-bark/75">
               <span>Delivery</span>
-              <span>{shippingEstimate === 0 ? 'Free' : `$${shippingEstimate.toFixed(2)}`}</span>
+              <span>{shippingEstimate === 0 ? 'Free' : formatCurrency(shippingEstimate)}</span>
             </div>
             <div className="flex justify-between text-bark/75">
               <span>Tax (8%)</span>
-              <span>${taxEstimate.toFixed(2)}</span>
+              <span>{formatCurrency(taxEstimate)}</span>
             </div>
             <div className="border-t border-bark/10 pt-2.5 flex justify-between font-bold text-base text-forest">
               <span>Total</span>
-              <span>${totalEstimate.toFixed(2)}</span>
+              <span>{formatCurrency(totalEstimate)}</span>
             </div>
           </div>
 

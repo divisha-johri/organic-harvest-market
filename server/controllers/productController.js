@@ -4,6 +4,9 @@ const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
 const { generateUniqueSlug } = require('../utils/slugify');
+const { cache, invalidateCachePrefixes } = require('../utils/cache');
+
+const MAX_PAGE_SIZE = 50;
 
 const SORT_MAP = {
   newest: { createdAt: -1 },
@@ -40,8 +43,35 @@ const getProducts = asyncHandler(async (req, res) => {
     includeInactive,
   } = req.query;
 
+  const isAdminIncludeInactive = includeInactive === 'true' && req.user?.role === 'admin';
+  const safePage = Math.max(Number(page) || 1, 1);
+  const safeLimit = Math.min(Math.max(Number(limit) || 12, 1), MAX_PAGE_SIZE);
+
+  const cacheKey = isAdminIncludeInactive
+    ? null
+    : `products:list:${JSON.stringify({
+        search: search || '',
+        category: category || '',
+        farm: farm || '',
+        season: season || '',
+        featured: featured || '',
+        inStock: inStock || '',
+        minPrice: minPrice ?? '',
+        maxPrice: maxPrice ?? '',
+        sort,
+        page: safePage,
+        limit: safeLimit,
+      })}`;
+
+  if (cacheKey) {
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      return sendResponse(res, 200, true, 'Products retrieved successfully', cached);
+    }
+  }
+
   const filter = {};
-  if (!(includeInactive === 'true' && req.user?.role === 'admin')) {
+  if (!isAdminIncludeInactive) {
     filter.isActive = true;
   }
 
@@ -76,28 +106,35 @@ const getProducts = asyncHandler(async (req, res) => {
     if (maxPrice !== undefined) filter.price.$lte = maxPrice;
   }
 
-  const skip = (page - 1) * limit;
+  const skip = (safePage - 1) * safeLimit;
   const sortOrder = SORT_MAP[sort] || SORT_MAP.newest;
 
   const [products, total] = await Promise.all([
     Product.find(filter)
+      .select('-__v')
       .populate('farm', 'name slug location region farmerName certifications')
       .sort(sortOrder)
       .skip(skip)
-      .limit(limit)
+      .limit(safeLimit)
       .lean(),
     Product.countDocuments(filter),
   ]);
 
-  return sendResponse(res, 200, true, 'Products retrieved successfully', {
+  const responsePayload = {
     products,
     pagination: {
       total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit) || 1,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(total / safeLimit) || 1,
     },
-  });
+  };
+
+  if (cacheKey) {
+    cache.set(cacheKey, responsePayload);
+  }
+
+  return sendResponse(res, 200, true, 'Products retrieved successfully', responsePayload);
 });
 
 /**
@@ -106,7 +143,14 @@ const getProducts = asyncHandler(async (req, res) => {
  * @access  Public
  */
 const getProductById = asyncHandler(async (req, res, next) => {
+  const cacheKey = `products:detail:${req.params.id}`;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return sendResponse(res, 200, true, 'Product retrieved successfully', cached);
+  }
+
   const product = await Product.findById(req.params.id)
+    .select('-__v')
     .populate('farm', 'name slug location region farmerName bio certifications imageUrl establishedYear')
     .lean();
 
@@ -114,7 +158,10 @@ const getProductById = asyncHandler(async (req, res, next) => {
     return next(new AppError('Product not found.', 404));
   }
 
-  return sendResponse(res, 200, true, 'Product retrieved successfully', { product });
+  const responsePayload = { product };
+  cache.set(cacheKey, responsePayload);
+
+  return sendResponse(res, 200, true, 'Product retrieved successfully', responsePayload);
 });
 
 /**
@@ -133,6 +180,7 @@ const createProduct = asyncHandler(async (req, res, next) => {
   if (!payload.imageUrl) delete payload.imageUrl;
 
   const created = await Product.create(payload);
+  invalidateCachePrefixes('products:', 'farms:');
   const product = await Product.findById(created._id).populate('farm', 'name slug location');
 
   return sendResponse(res, 201, true, 'Product created successfully', { product });
@@ -166,6 +214,7 @@ const updateProduct = asyncHandler(async (req, res, next) => {
   }
 
   await product.save();
+  invalidateCachePrefixes('products:', 'farms:');
   const populated = await Product.findById(product._id).populate('farm', 'name slug location');
 
   return sendResponse(res, 200, true, 'Product updated successfully', { product: populated });
@@ -182,6 +231,7 @@ const deleteProduct = asyncHandler(async (req, res, next) => {
     return next(new AppError('Product not found.', 404));
   }
 
+  invalidateCachePrefixes('products:', 'farms:');
   return sendResponse(res, 200, true, 'Product deleted successfully', null);
 });
 

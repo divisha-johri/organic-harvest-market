@@ -107,9 +107,12 @@ export default function OrdersPage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-forest truncate">{item.name}</p>
                       <p className="text-xs text-bark/65">
-                        {item.quantity} × ${item.price.toFixed(2)} / {item.unit} · {item.farmName}
+                        {item.quantity} × {formatCurrency(item.price)} / {item.unit} · {item.farmName}
                       </p>
                     </div>
+                    <span className="text-xs font-bold text-forest shrink-0">
+                      {formatCurrency(item.price * item.quantity)}
+                    </span>
                   </div>
                 ))}
               </div>

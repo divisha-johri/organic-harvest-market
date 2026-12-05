@@ -1,9 +1,30 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sprout } from 'lucide-react';
+import { Eye, EyeOff, Sprout } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
+import Button from '../components/Button';
+
+const DEMO_ADMIN =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_DEMO_ADMIN_EMAIL &&
+  import.meta.env.VITE_DEMO_ADMIN_PASSWORD
+    ? {
+        email: import.meta.env.VITE_DEMO_ADMIN_EMAIL,
+        password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD,
+      }
+    : null;
+
+const DEMO_CUSTOMER =
+  import.meta.env.DEV &&
+  import.meta.env.VITE_DEMO_CUSTOMER_EMAIL &&
+  import.meta.env.VITE_DEMO_CUSTOMER_PASSWORD
+    ? {
+        email: import.meta.env.VITE_DEMO_CUSTOMER_EMAIL,
+        password: import.meta.env.VITE_DEMO_CUSTOMER_PASSWORD,
+      }
+    : null;
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -14,13 +35,13 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const performLogin = async (creds) => {
     setSubmitting(true);
     try {
-      const user = await login({ email, password });
+      const user = await login(creds);
       showToast(`Welcome back, ${user.name.split(' ')[0]}!`);
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -28,6 +49,18 @@ export default function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await performLogin({ email, password });
+  };
+
+  const handleDemoLogin = async (account) => {
+    if (!account) return;
+    setEmail(account.email);
+    setPassword(account.password);
+    await performLogin(account);
   };
 
   return (
@@ -56,24 +89,60 @@ export default function LoginPage() {
 
           <div>
             <label className="block text-xs font-semibold text-bark/75 mb-1">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-bark/60 hover:text-forest hover:bg-linen transition"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-3 rounded-full bg-forest text-cream font-semibold text-sm hover:bg-forest-light disabled:opacity-60 transition"
-          >
+          <Button type="submit" disabled={submitting} className="w-full py-3">
             {submitting ? 'Signing in...' : 'Log In'}
-          </button>
+          </Button>
         </form>
+
+        {import.meta.env.DEV && (DEMO_ADMIN || DEMO_CUSTOMER) && (
+          <div className="mt-6 pt-5 border-t border-bark/10 space-y-2.5">
+            <p className="text-[11px] uppercase tracking-wider font-semibold text-bark/55 text-center">
+              Development Demo Login
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {DEMO_CUSTOMER && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin(DEMO_CUSTOMER)}
+                >
+                  Demo Customer
+                </Button>
+              )}
+              {DEMO_ADMIN && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => handleDemoLogin(DEMO_ADMIN)}
+                >
+                  Demo Admin
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
 
         <p className="text-center text-sm text-bark/70 mt-6">
           New to GreenRoots?{' '}

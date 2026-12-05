@@ -2,7 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const compression = require('compression');
 const cookieParser = require('cookie-parser');
+const mongoose = require('mongoose');
 
 const env = require('./config/env');
 const authRoutes = require('./routes/authRoutes');
@@ -14,10 +16,20 @@ const { productReviewRouter, reviewRouter } = require('./routes/reviewRoutes');
 const { sendResponse } = require('./utils/apiResponse');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
+const DB_READY_STATES = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting',
+};
+
+const REQUEST_TIMEOUT_MS = 15000;
+
 const app = express();
 
-// Security & request parsing middleware
+// Security, compression, and request parsing middleware
 app.use(helmet());
+app.use(compression());
 app.use(
   cors({
     origin: env.clientUrl,
@@ -28,16 +40,46 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Enforce per-request timeout so hung requests fail cleanly instead of exhausting sockets
+app.use((req, res, next) => {
+  req.setTimeout(REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    if (!res.headersSent) {
+      sendResponse(res, 503, false, 'Request timed out. Please try again.', null);
+    }
+  }, REQUEST_TIMEOUT_MS);
+
+  const clear = () => clearTimeout(timer);
+  res.on('finish', clear);
+  res.on('close', clear);
+  next();
+});
+
 if (env.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
 
-// Health check endpoint
+// Health check endpoint including MongoDB connection status
 app.get('/api/health', (req, res) => {
-  sendResponse(res, 200, true, 'GreenRoots API is healthy', {
-    environment: env.nodeEnv,
-    timestamp: new Date().toISOString(),
-  });
+  const readyState = mongoose.connection.readyState;
+  const dbStatus = DB_READY_STATES[readyState] || 'unknown';
+  const isHealthy = readyState === 1;
+
+  sendResponse(
+    res,
+    isHealthy ? 200 : 503,
+    isHealthy,
+    isHealthy ? 'GreenRoots API is healthy' : 'Database connection is unavailable',
+    {
+      environment: env.nodeEnv,
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.round(process.uptime()),
+      database: {
+        status: dbStatus,
+        readyState,
+      },
+    }
+  );
 });
 
 // Domain routes

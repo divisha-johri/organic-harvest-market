@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
               return (
                 <div key={day.date} className="flex flex-col items-center justify-end h-full group">
                   <span className="text-[10px] font-semibold text-forest mb-1 opacity-80 group-hover:opacity-100">
-                    {day.amount > 0 ? formatCurrency(day.amount) : '$0'}
+                    {formatCurrency(day.amount)}
                   </span>
                   <div className="w-full max-w-[42px] flex-1 flex items-end">
                     <div

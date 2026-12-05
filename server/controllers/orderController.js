@@ -4,6 +4,9 @@ const Product = require('../models/Product');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
+const { invalidateCachePrefixes } = require('../utils/cache');
+
+const MAX_PAGE_SIZE = 50;
 
 const FREE_SHIPPING_THRESHOLD = 50;
 const STANDARD_SHIPPING_FEE = 5.99;
@@ -107,6 +110,7 @@ const createOrder = asyncHandler(async (req, res, next) => {
       notes,
     });
 
+    invalidateCachePrefixes('products:');
     return sendResponse(res, 201, true, 'Order placed successfully', { order });
   } catch (err) {
     // Roll back stock decrements if a subsequent item or order creation fails
@@ -122,14 +126,34 @@ const createOrder = asyncHandler(async (req, res, next) => {
 });
 
 /**
- * @desc    Get logged-in user's order history
+ * @desc    Get logged-in user's order history (paginated, max 50)
  * @route   GET /api/orders/my
  * @access  Private
  */
 const getMyOrders = asyncHandler(async (req, res) => {
-  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(Number(req.query.limit) || MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+  const skip = (page - 1) * limit;
 
-  return sendResponse(res, 200, true, 'Orders retrieved successfully', { orders });
+  const [orders, total] = await Promise.all([
+    Order.find({ user: req.user._id })
+      .select('-__v')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Order.countDocuments({ user: req.user._id }),
+  ]);
+
+  return sendResponse(res, 200, true, 'Orders retrieved successfully', {
+    orders,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
+    },
+  });
 });
 
 /**
@@ -152,15 +176,25 @@ const getOrderById = asyncHandler(async (req, res, next) => {
 });
 
 /**
- * @desc    Get all orders and revenue metrics (admin)
+ * @desc    Get all orders and revenue metrics (admin, paginated max 50)
  * @route   GET /api/orders
  * @access  Private/Admin
  */
 const getAllOrders = asyncHandler(async (req, res) => {
-  const orders = await Order.find()
-    .populate('user', 'name email')
-    .sort({ createdAt: -1 })
-    .lean();
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(Number(req.query.limit) || MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+  const skip = (page - 1) * limit;
+
+  const [orders, total] = await Promise.all([
+    Order.find()
+      .select('-__v')
+      .populate('user', 'name email')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Order.countDocuments(),
+  ]);
 
   const totalRevenue = roundCurrency(
     orders
@@ -170,8 +204,14 @@ const getAllOrders = asyncHandler(async (req, res) => {
 
   return sendResponse(res, 200, true, 'All orders retrieved successfully', {
     orders,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
+    },
     summary: {
-      totalOrders: orders.length,
+      totalOrders: total,
       totalRevenue,
       pendingCount: orders.filter((o) => o.status === 'pending').length,
       activeCount: orders.filter((o) => ['confirmed', 'harvesting', 'shipped'].includes(o.status)).length,
@@ -191,6 +231,7 @@ async function restoreOrderStock(order) {
       Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
     )
   );
+  invalidateCachePrefixes('products:');
 }
 
 /**
@@ -252,6 +293,7 @@ const cancelOrder = asyncHandler(async (req, res, next) => {
   await restoreOrderStock(order);
   order.status = 'cancelled';
   await order.save();
+  invalidateCachePrefixes('products:');
 
   const populated = await Order.findById(order._id).populate('user', 'name email').lean();
 

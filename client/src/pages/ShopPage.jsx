@@ -238,7 +238,7 @@ export default function ShopPage() {
                 step="0.5"
                 value={minPriceInput}
                 onChange={(e) => setMinPriceInput(e.target.value)}
-                placeholder="Min $"
+                placeholder="Min ₹"
                 aria-label="Minimum price"
                 className="w-24 px-3 py-2.5 rounded-xl border border-bark/15 bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
               />
@@ -249,7 +249,7 @@ export default function ShopPage() {
                 step="0.5"
                 value={maxPriceInput}
                 onChange={(e) => setMaxPriceInput(e.target.value)}
-                placeholder="Max $"
+                placeholder="Max ₹"
                 aria-label="Maximum price"
                 className="w-24 px-3 py-2.5 rounded-xl border border-bark/15 bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
               />

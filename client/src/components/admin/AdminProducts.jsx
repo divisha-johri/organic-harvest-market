@@ -221,7 +221,7 @@ export default function AdminProducts({ products, farms, onChanged }) {
               type="number"
               step="0.01"
               min="0.01"
-              placeholder="Price ($)"
+              placeholder="Price (₹)"
               value={form.price}
               onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
               className="px-3 py-2 rounded-xl border border-bark/15 text-sm"

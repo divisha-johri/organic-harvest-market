@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Sprout, Leaf, ShieldCheck, Truck } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
 
 export default function Footer() {
   return (
@@ -19,7 +20,7 @@ export default function Footer() {
               <Leaf className="w-4 h-4" /> 100% Certified Organic
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Truck className="w-4 h-4" /> Free Delivery Over $50
+              <Truck className="w-4 h-4" /> Free Delivery Over {formatCurrency(50)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" /> Fair Farmer Pay

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Leaf, Sprout, Sun, Truck, MapPin, Award } from 'lucide-react';
 import api, { getApiErrorMessage } from '../services/api';
+import { formatCurrency } from '../utils/formatters';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorState from '../components/ErrorState';
@@ -95,7 +96,9 @@ export default function HomePage() {
             </div>
             <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-6">
               <Truck className="w-8 h-8 text-sage-soft mb-3" />
-              <h3 className="font-serif text-xl font-semibold text-white mb-1">Free Delivery $50+</h3>
+              <h3 className="font-serif text-xl font-semibold text-white mb-1">
+                Free Delivery {formatCurrency(50)}+
+              </h3>
               <p className="text-sm text-cream/75">Compostable crates delivered straight to your doorstep.</p>
             </div>
             <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-6 mt-6">

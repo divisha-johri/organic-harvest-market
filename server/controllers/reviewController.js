@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
+const { invalidateCachePrefixes } = require('../utils/cache');
 
 /**
  * Recalculates and persists a product's average rating and total review count
@@ -26,6 +27,7 @@ async function recalculateProductRating(productId) {
   const rating = numReviews > 0 ? Math.round(stats[0].avgRating * 10) / 10 : 0;
 
   await Product.findByIdAndUpdate(productId, { rating, numReviews });
+  invalidateCachePrefixes('products:');
   return { rating, numReviews };
 }
 
@@ -43,13 +45,15 @@ const getProductReviews = asyncHandler(async (req, res, next) => {
     return next(new AppError('Product not found.', 404));
   }
 
-  const skip = (page - 1) * limit;
+  const safeLimit = Math.min(Math.max(Number(limit) || 5, 1), 50);
+  const skip = (page - 1) * safeLimit;
   const [reviews, total] = await Promise.all([
     Review.find({ product: productId })
+      .select('-__v')
       .populate('user', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(limit)
+      .limit(safeLimit)
       .lean(),
     Review.countDocuments({ product: productId }),
   ]);
@@ -63,8 +67,8 @@ const getProductReviews = asyncHandler(async (req, res, next) => {
     pagination: {
       total,
       page,
-      limit,
-      totalPages: Math.ceil(total / limit) || 1,
+      limit: safeLimit,
+      totalPages: Math.ceil(total / safeLimit) || 1,
     },
   });
 });

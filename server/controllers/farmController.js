@@ -4,33 +4,66 @@ const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
 const { generateUniqueSlug } = require('../utils/slugify');
+const { cache, invalidateCachePrefixes } = require('../utils/cache');
+
+const MAX_PAGE_SIZE = 50;
 
 /**
- * @desc    Get all partner farms
+ * @desc    Get partner farms (paginated, max 50 per page)
  * @route   GET /api/farms
  * @access  Public
  */
 const getFarms = asyncHandler(async (req, res) => {
   const includeInactive = req.query.includeInactive === 'true' && req.user?.role === 'admin';
+  const page = Math.max(Number(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(Number(req.query.limit) || MAX_PAGE_SIZE, 1), MAX_PAGE_SIZE);
+
+  const cacheKey = includeInactive ? null : `farms:list:${page}:${limit}`;
+  if (cacheKey) {
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      return sendResponse(res, 200, true, 'Farms retrieved successfully', cached);
+    }
+  }
+
   const filter = includeInactive ? {} : { isActive: true };
+  const skip = (page - 1) * limit;
 
-  const farms = await Farm.find(filter).sort({ createdAt: -1 }).lean();
-
-  // Attach active product count per farm
-  const counts = await Product.aggregate([
-    { $match: { isActive: true } },
-    { $group: { _id: '$farm', count: { $sum: 1 } } },
+  const [farms, total, counts] = await Promise.all([
+    Farm.find(filter)
+      .select('-__v')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Farm.countDocuments(filter),
+    Product.aggregate([
+      { $match: { isActive: true } },
+      { $group: { _id: '$farm', count: { $sum: 1 } } },
+    ]),
   ]);
-  const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
 
+  const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
   const farmsWithCounts = farms.map((farm) => ({
     ...farm,
     productCount: countMap.get(farm._id.toString()) || 0,
   }));
 
-  return sendResponse(res, 200, true, 'Farms retrieved successfully', {
+  const responsePayload = {
     farms: farmsWithCounts,
-  });
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
+    },
+  };
+
+  if (cacheKey) {
+    cache.set(cacheKey, responsePayload);
+  }
+
+  return sendResponse(res, 200, true, 'Farms retrieved successfully', responsePayload);
 });
 
 /**
@@ -39,19 +72,27 @@ const getFarms = asyncHandler(async (req, res) => {
  * @access  Public
  */
 const getFarmById = asyncHandler(async (req, res, next) => {
-  const farm = await Farm.findById(req.params.id).lean();
+  const cacheKey = `farms:detail:${req.params.id}`;
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return sendResponse(res, 200, true, 'Farm retrieved successfully', cached);
+  }
+
+  const farm = await Farm.findById(req.params.id).select('-__v').lean();
   if (!farm) {
     return next(new AppError('Farm not found.', 404));
   }
 
   const products = await Product.find({ farm: farm._id, isActive: true })
+    .select('-__v')
     .sort({ createdAt: -1 })
+    .limit(MAX_PAGE_SIZE)
     .lean();
 
-  return sendResponse(res, 200, true, 'Farm retrieved successfully', {
-    farm,
-    products,
-  });
+  const responsePayload = { farm, products };
+  cache.set(cacheKey, responsePayload);
+
+  return sendResponse(res, 200, true, 'Farm retrieved successfully', responsePayload);
 });
 
 /**
@@ -65,6 +106,7 @@ const createFarm = asyncHandler(async (req, res) => {
   if (!payload.imageUrl) delete payload.imageUrl;
 
   const farm = await Farm.create(payload);
+  invalidateCachePrefixes('farms:', 'products:');
 
   return sendResponse(res, 201, true, 'Farm created successfully', { farm });
 });
@@ -90,6 +132,7 @@ const updateFarm = asyncHandler(async (req, res, next) => {
   }
 
   await farm.save();
+  invalidateCachePrefixes('farms:', 'products:');
 
   return sendResponse(res, 200, true, 'Farm updated successfully', { farm });
 });
@@ -116,6 +159,7 @@ const deleteFarm = asyncHandler(async (req, res, next) => {
   }
 
   await farm.deleteOne();
+  invalidateCachePrefixes('farms:', 'products:');
 
   return sendResponse(res, 200, true, 'Farm deleted successfully', null);
 });

@@ -4,6 +4,46 @@ const app = require('./app');
 const { seedIfEmpty } = require('../database/seeds/seedData');
 
 let server;
+let shuttingDown = false;
+
+async function gracefulShutdown(signal, exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  console.log(`[Server] Received ${signal}. Shutting down gracefully...`);
+
+  // Force exit if active connections do not drain within 10s
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Server] Forced exit after shutdown timeout');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
+
+  try {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    await disconnectDB();
+    clearTimeout(forceExitTimer);
+    process.exit(exitCode);
+  } catch (err) {
+    console.error('[Server] Error during shutdown:', err);
+    process.exit(1);
+  }
+}
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Process] Unhandled Promise Rejection:', reason);
+  gracefulShutdown('unhandledRejection', 1);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Process] Uncaught Exception:', err);
+  gracefulShutdown('uncaughtException', 1);
+});
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT', 0));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM', 0));
 
 async function startServer() {
   try {
@@ -19,24 +59,9 @@ async function startServer() {
     });
   } catch (err) {
     console.error('[Server] Startup failure:', err);
+    await disconnectDB().catch(() => {});
     process.exit(1);
   }
 }
-
-async function gracefulShutdown(signal) {
-  console.log(`[Server] Received ${signal}. Shutting down gracefully...`);
-  if (server) {
-    server.close(async () => {
-      await disconnectDB();
-      process.exit(0);
-    });
-  } else {
-    await disconnectDB();
-    process.exit(0);
-  }
-}
-
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 
 startServer();
