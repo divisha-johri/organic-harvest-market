@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Trash2, Minus, Plus, ArrowRight, ShoppingBasket } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { formatCurrency } from '../utils/formatters';
 import EmptyState from '../components/EmptyState';
 
 export default function CartPage() {
@@ -118,19 +119,19 @@ export default function CartPage() {
           <div className="space-y-2.5 text-sm pt-1">
             <div className="flex justify-between text-bark/75">
               <span>Produce Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatCurrency(subtotal)}</span>
             </div>
             <div className="flex justify-between text-bark/75">
               <span>Farm Delivery</span>
-              <span>{shippingEstimate === 0 ? 'Free' : `$${shippingEstimate.toFixed(2)}`}</span>
+              <span>{shippingEstimate === 0 ? 'Free' : formatCurrency(shippingEstimate)}</span>
             </div>
             <div className="flex justify-between text-bark/75">
               <span>Estimated Tax (8%)</span>
-              <span>${taxEstimate.toFixed(2)}</span>
+              <span>{formatCurrency(taxEstimate)}</span>
             </div>
             <div className="border-t border-bark/10 pt-3 flex justify-between text-base font-bold text-forest">
               <span>Estimated Total</span>
-              <span>${totalEstimate.toFixed(2)}</span>
+              <span>{formatCurrency(totalEstimate)}</span>
             </div>
           </div>
 

@@ -2,12 +2,12 @@
   "name": "greenroots-server",
   "version": "1.0.0",
   "description": "GreenRoots organic produce e-commerce REST API",
-  "main": "src/server.js",
+  "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
-    "seed": "node src/seed/seed.js",
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node ../database/seeds/seed.js",
     "test": "node --test tests/api.test.js"
   },
   "dependencies": {
@@ -16,7 +16,6 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "express-validator": "^7.3.2",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.9.5",

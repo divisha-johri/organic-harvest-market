@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Leaf, Sprout, Sun, Truck, MapPin, Award } from 'lucide-react';
-import api from '../api/axios';
+import api, { getApiErrorMessage } from '../services/api';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+import ErrorState from '../components/ErrorState';
+import EmptyState from '../components/EmptyState';
 
 const CATEGORIES = [
   { name: 'Vegetables', desc: 'Crisp roots & leafy greens', icon: '🥬' },
@@ -17,29 +19,28 @@ export default function HomePage() {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [farms, setFarms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const loadHighlights = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [prodRes, farmRes] = await Promise.all([
+        api.get('/products?featured=true&limit=6'),
+        api.get('/farms'),
+      ]);
+      setFeaturedProducts(prodRes.data.data.products || []);
+      setFarms((farmRes.data.data.farms || []).slice(0, 3));
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to load featured harvests.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    async function loadHighlights() {
-      try {
-        const [prodRes, farmRes] = await Promise.all([
-          api.get('/products?featured=true&limit=6'),
-          api.get('/farms'),
-        ]);
-        if (!active) return;
-        setFeaturedProducts(prodRes.data.data.products || []);
-        setFarms((farmRes.data.data.farms || []).slice(0, 3));
-      } catch (err) {
-        console.error('Failed to load homepage highlights:', err);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
     loadHighlights();
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [loadHighlights]);
 
   return (
     <div>
@@ -149,6 +150,19 @@ export default function HomePage() {
 
         {loading ? (
           <LoadingSpinner />
+        ) : error ? (
+          <ErrorState
+            title="Could not load featured harvests"
+            message={error}
+            onRetry={loadHighlights}
+          />
+        ) : featuredProducts.length === 0 ? (
+          <EmptyState
+            title="No featured harvests right now"
+            description="Browse the full Harvest Market to see all seasonal produce."
+            actionLabel="Browse Market"
+            actionTo="/shop"
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {featuredProducts.map((product) => (

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api, { setStoredToken } from '../api/axios';
+import api, { setStoredToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -22,6 +22,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     loadCurrentUser();
   }, [loadCurrentUser]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setStoredToken(null);
+      setUser(null);
+    };
+    window.addEventListener('greenroots:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('greenroots:unauthorized', handleUnauthorized);
+  }, []);
 
   const login = useCallback(async (credentials) => {
     const { data } = await api.post('/auth/login', credentials);

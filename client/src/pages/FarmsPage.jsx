@@ -1,20 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Award, Calendar, ArrowRight } from 'lucide-react';
-import api from '../api/axios';
+import api, { getApiErrorMessage } from '../services/api';
 import LoadingSpinner from '../components/LoadingSpinner';
+import ErrorState from '../components/ErrorState';
+import EmptyState from '../components/EmptyState';
 
 export default function FarmsPage() {
   const [farms, setFarms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const loadFarms = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get('/farms');
+      setFarms(res.data.data.farms || []);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load partner farms.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    api
-      .get('/farms')
-      .then((res) => setFarms(res.data.data.farms || []))
-      .catch((err) => console.error('Failed to load farms:', err))
-      .finally(() => setLoading(false));
-  }, []);
+    loadFarms();
+  }, [loadFarms]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -32,6 +44,19 @@ export default function FarmsPage() {
 
       {loading ? (
         <LoadingSpinner label="Visiting partner farms..." />
+      ) : error ? (
+        <ErrorState
+          title="Could not load partner farms"
+          message={error}
+          onRetry={loadFarms}
+        />
+      ) : farms.length === 0 ? (
+        <EmptyState
+          title="No partner farms listed yet"
+          description="Check back soon as new certified organic growers join GreenRoots."
+          actionLabel="Explore Market"
+          actionTo="/shop"
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {farms.map((farm) => (

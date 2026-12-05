@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Leaf, Plus, Star, MapPin } from 'lucide-react';
+import { Plus, MapPin } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
+import { formatCurrency } from '../utils/formatters';
+import Rating from './Rating';
+import Badge from './Badge';
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
@@ -28,15 +31,12 @@ export default function ProductCard({ product }) {
         />
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           {product.isOrganicCertified && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-forest/90 text-cream text-xs font-medium backdrop-blur-sm">
-              <Leaf className="w-3 h-3 text-sage" />
-              Organic
-            </span>
+            <Badge variant="organic" className="bg-forest/90 backdrop-blur-sm">
+              Certified Organic
+            </Badge>
           )}
           {lowStock && (
-            <span className="px-2.5 py-1 rounded-full bg-harvest-light text-harvest text-xs font-semibold">
-              Only {product.stock} left
-            </span>
+            <Badge variant="warning">Only {product.stock} left</Badge>
           )}
         </div>
       </Link>
@@ -46,10 +46,7 @@ export default function ProductCard({ product }) {
           <span className="uppercase tracking-wider font-semibold text-forest-light">
             {product.category}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Star className="w-3.5 h-3.5 fill-harvest text-harvest" />
-            {Number(product.rating || 4.8).toFixed(1)}
-          </span>
+          <Rating value={product.rating} count={product.numReviews} size="sm" showValue />
         </div>
 
         <Link to={`/products/${product._id}`} className="block">
@@ -67,7 +64,7 @@ export default function ProductCard({ product }) {
 
         <div className="flex items-center justify-between pt-3 border-t border-bark/10 mt-auto">
           <div>
-            <span className="text-lg font-bold text-forest">${product.price.toFixed(2)}</span>
+            <span className="text-lg font-bold text-forest">{formatCurrency(product.price)}</span>
             <span className="text-xs text-bark/60"> / {product.unit}</span>
           </div>
 

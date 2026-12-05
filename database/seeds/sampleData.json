@@ -1,0 +1,288 @@
+{
+  "farms": [
+    {
+      "name": "Willow Creek Organics",
+      "farmerName": "Elena Vance",
+      "location": "Sonoma Valley, CA",
+      "region": "Northern California",
+      "bio": "Third-generation family farm practicing regenerative no-till agriculture, cover cropping, and heirloom seed preservation across 45 sun-drenched acres.",
+      "certifications": ["USDA Organic", "Regenerative Organic Certified"],
+      "imageUrl": "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=900&q=80",
+      "establishedYear": 2008,
+      "rating": 4.9
+    },
+    {
+      "name": "Sunridge Orchard & Apiary",
+      "farmerName": "Marcus Holloway",
+      "location": "Hood River, OR",
+      "region": "Pacific Northwest",
+      "bio": "Nestled below Mount Hood, our orchard pairs biodynamic tree-fruit cultivation with wildflower honeybee sanctuaries free of synthetic sprays.",
+      "certifications": ["USDA Organic", "Bee Friendly Farming"],
+      "imageUrl": "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80",
+      "establishedYear": 2012,
+      "rating": 4.8
+    },
+    {
+      "name": "Meadowbrook Pasture Co-op",
+      "farmerName": "Hannah & Eli Brooks",
+      "location": "Lancaster County, PA",
+      "region": "Mid-Atlantic",
+      "bio": "Rotational grass-fed dairy, pasture-raised heritage hens, and mineral-rich market greens harvested before sunrise for peak freshness.",
+      "certifications": ["USDA Organic", "Certified Humane", "Pasture Raised"],
+      "imageUrl": "https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=900&q=80",
+      "establishedYear": 2016,
+      "rating": 4.9
+    },
+    {
+      "name": "Terracotta Ridge Herb Farm",
+      "farmerName": "Sofia Delgado",
+      "location": "Ojai, CA",
+      "region": "Central Coast",
+      "bio": "Small-batch culinary herbs, edible blossoms, and sun-ripened citrus irrigated with rainwater capture and compost tea.",
+      "certifications": ["USDA Organic", "California Certified Organic"],
+      "imageUrl": "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80",
+      "establishedYear": 2019,
+      "rating": 4.7
+    }
+  ],
+  "products": [
+    {
+      "name": "Heirloom Cherokee Purple Tomatoes",
+      "description": "Vine-ripened, deep crimson heirloom tomatoes bursting with sweet-savory umami flavor. Hand-picked at peak maturity.",
+      "category": "Vegetables",
+      "price": 5.49,
+      "unit": "lb",
+      "stock": 42,
+      "imageUrl": "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Willow Creek Organics",
+      "season": "Summer",
+      "featured": true,
+      "harvestDaysAgo": 1,
+      "rating": 4.9,
+      "numReviews": 38
+    },
+    {
+      "name": "Tuscan Lacinato Kale",
+      "description": "Crisp, dark blue-green dinosaur kale leaves harvested in cool morning mist for tender salads, sautés, and green juices.",
+      "category": "Vegetables",
+      "price": 3.75,
+      "unit": "bunch",
+      "stock": 60,
+      "imageUrl": "https://images.unsplash.com/photo-1524179091875-bf99a9a6af57?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Willow Creek Organics",
+      "season": "Year-Round",
+      "featured": true,
+      "harvestDaysAgo": 0,
+      "rating": 4.8,
+      "numReviews": 24
+    },
+    {
+      "name": "Rainbow Heirloom Carrots",
+      "description": "Sweet purple, gold, and Nantes carrots pulled fresh from sandy loam soil with feathery tops intact.",
+      "category": "Vegetables",
+      "price": 4.25,
+      "unit": "bunch",
+      "stock": 35,
+      "imageUrl": "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Willow Creek Organics",
+      "season": "Autumn",
+      "featured": false,
+      "harvestDaysAgo": 1,
+      "rating": 4.7,
+      "numReviews": 19
+    },
+    {
+      "name": "Honeycrisp Orchard Apples",
+      "description": "Crunchy, balanced sweet-tart apples grown in glacial mineral soil with zero synthetic waxes or fungicides.",
+      "category": "Fruits",
+      "price": 4.99,
+      "unit": "lb",
+      "stock": 75,
+      "imageUrl": "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Sunridge Orchard & Apiary",
+      "season": "Autumn",
+      "featured": true,
+      "harvestDaysAgo": 2,
+      "rating": 4.9,
+      "numReviews": 51
+    },
+    {
+      "name": "Sun-Ripened Albion Strawberries",
+      "description": "Fragrant ruby strawberries picked at full color for natural sweetness—never shipped green.",
+      "category": "Fruits",
+      "price": 6.5,
+      "unit": "pint",
+      "stock": 28,
+      "imageUrl": "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Sunridge Orchard & Apiary",
+      "season": "Spring",
+      "featured": true,
+      "harvestDaysAgo": 0,
+      "rating": 4.9,
+      "numReviews": 44
+    },
+    {
+      "name": "Meyer Lemons",
+      "description": "Thin-skinned, floral, and delightfully sweet-tart lemons ideal for dressings, baking, and morning tonics.",
+      "category": "Fruits",
+      "price": 4.5,
+      "unit": "lb",
+      "stock": 50,
+      "imageUrl": "https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Terracotta Ridge Herb Farm",
+      "season": "Winter",
+      "featured": false,
+      "harvestDaysAgo": 2,
+      "rating": 4.8,
+      "numReviews": 16
+    },
+    {
+      "name": "Genovese Sweet Basil",
+      "description": "Lush, aromatic Genovese basil bundles cut fresh with stems for vibrant pesto, caprese, and wood-fired pizza.",
+      "category": "Herbs",
+      "price": 3.25,
+      "unit": "bunch",
+      "stock": 48,
+      "imageUrl": "https://images.unsplash.com/photo-1618375569909-3c8616cf7733?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Terracotta Ridge Herb Farm",
+      "season": "Summer",
+      "featured": false,
+      "harvestDaysAgo": 0,
+      "rating": 4.8,
+      "numReviews": 21
+    },
+    {
+      "name": "Rosemary & Thyme Culinary Bundle",
+      "description": "Fragrant woody sprigs of organic rosemary and lemon thyme tied in twine for roasting vegetables and stews.",
+      "category": "Herbs",
+      "price": 3.99,
+      "unit": "bundle",
+      "stock": 32,
+      "imageUrl": "https://images.unsplash.com/photo-1515586000433-45406d8e6662?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Terracotta Ridge Herb Farm",
+      "season": "Year-Round",
+      "featured": false,
+      "harvestDaysAgo": 1,
+      "rating": 4.7,
+      "numReviews": 14
+    },
+    {
+      "name": "Pasture-Raised Heritage Eggs",
+      "description": "Rich amber-yolk eggs from hens foraging freely on organic clover pastures and heirloom grain.",
+      "category": "Dairy & Eggs",
+      "price": 7.25,
+      "unit": "dozen",
+      "stock": 36,
+      "imageUrl": "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Meadowbrook Pasture Co-op",
+      "season": "Year-Round",
+      "featured": true,
+      "harvestDaysAgo": 0,
+      "rating": 5.0,
+      "numReviews": 63
+    },
+    {
+      "name": "Grass-Fed Cultured Farm Butter",
+      "description": "Small-batch salted cultured butter churned from A2 grass-fed cream with a delicate hazelnut finish.",
+      "category": "Dairy & Eggs",
+      "price": 8.5,
+      "unit": "8 oz block",
+      "stock": 22,
+      "imageUrl": "https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Meadowbrook Pasture Co-op",
+      "season": "Year-Round",
+      "featured": false,
+      "harvestDaysAgo": 2,
+      "rating": 4.9,
+      "numReviews": 29
+    },
+    {
+      "name": "Raw Wildflower Meadow Honey",
+      "description": "Unfiltered, cold-extracted wildflower honey rich in local pollen and natural enzymes from orchard apiaries.",
+      "category": "Grains & Honey",
+      "price": 12.99,
+      "unit": "12 oz jar",
+      "stock": 30,
+      "imageUrl": "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Sunridge Orchard & Apiary",
+      "season": "Year-Round",
+      "featured": true,
+      "harvestDaysAgo": 5,
+      "rating": 4.9,
+      "numReviews": 41
+    },
+    {
+      "name": "Stone-Ground Einkorn Flour",
+      "description": "Ancient unhybridized wheat stone-milled to order for nutty, digestible sourdough loaves and pastries.",
+      "category": "Grains & Honey",
+      "price": 9.5,
+      "unit": "2 lb bag",
+      "stock": 25,
+      "imageUrl": "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80",
+      "farmName": "Meadowbrook Pasture Co-op",
+      "season": "Year-Round",
+      "featured": false,
+      "harvestDaysAgo": 4,
+      "rating": 4.8,
+      "numReviews": 17
+    }
+  ],
+  "reviews": [
+    {
+      "productName": "Heirloom Cherokee Purple Tomatoes",
+      "reviewerName": "Maya Lin",
+      "reviewerEmail": "maya.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Incredible deep flavor and zero bruising. Sliced them with fresh mozzarella and basil the afternoon they arrived."
+    },
+    {
+      "productName": "Heirloom Cherokee Purple Tomatoes",
+      "reviewerName": "Daniel Park",
+      "reviewerEmail": "daniel.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Tastes like tomatoes straight off a backyard vine. Worth every penny."
+    },
+    {
+      "productName": "Tuscan Lacinato Kale",
+      "reviewerName": "Maya Lin",
+      "reviewerEmail": "maya.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Crisp, clean leaves that stayed vibrant in the crisper all week."
+    },
+    {
+      "productName": "Honeycrisp Orchard Apples",
+      "reviewerName": "Priya Patel",
+      "reviewerEmail": "priya.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Super snappy crunch and balanced sweetness without any waxy coating."
+    },
+    {
+      "productName": "Honeycrisp Orchard Apples",
+      "reviewerName": "Daniel Park",
+      "reviewerEmail": "daniel.reviewer@greenroots.local",
+      "rating": 4,
+      "comment": "Great apples for snacking and crisp autumn baking."
+    },
+    {
+      "productName": "Sun-Ripened Albion Strawberries",
+      "reviewerName": "Priya Patel",
+      "reviewerEmail": "priya.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Fragrant right out of the crate—sweet all the way to the core."
+    },
+    {
+      "productName": "Pasture-Raised Heritage Eggs",
+      "reviewerName": "Maya Lin",
+      "reviewerEmail": "maya.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Deep orange yolks and sturdy shells. You can really taste the pasture difference."
+    },
+    {
+      "productName": "Raw Wildflower Meadow Honey",
+      "reviewerName": "Daniel Park",
+      "reviewerEmail": "daniel.reviewer@greenroots.local",
+      "rating": 5,
+      "comment": "Floral, thick, and unfiltered. My morning tea staple."
+    }
+  ]
+}

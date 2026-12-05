@@ -1,67 +1,63 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ShieldCheck, Package, Sprout, Tractor, Plus, Trash2, Edit3, X } from 'lucide-react';
-import api, { getApiErrorMessage } from '../api/axios';
+import {
+  AlertTriangle,
+  BarChart3,
+  Package,
+  RefreshCw,
+  ShieldCheck,
+  Sprout,
+  Tractor,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
+import api, { getAdminStats, getApiErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { formatCurrency } from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
-
-const CATEGORIES = ['Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey'];
-const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter', 'Year-Round'];
-const ORDER_STATUSES = ['pending', 'confirmed', 'harvesting', 'shipped', 'delivered', 'cancelled'];
-
-const EMPTY_PRODUCT = {
-  name: '',
-  description: '',
-  category: 'Vegetables',
-  price: '',
-  unit: 'lb',
-  stock: '',
-  farm: '',
-  season: 'Year-Round',
-  imageUrl: '',
-  featured: false,
-};
-
-const EMPTY_FARM = {
-  name: '',
-  farmerName: '',
-  location: '',
-  region: 'Local Valley',
-  bio: '',
-  certifications: 'USDA Organic, Regenerative',
-  imageUrl: '',
-};
+import ErrorState from '../components/ErrorState';
+import Button from '../components/Button';
+import AdminOrders from '../components/admin/AdminOrders';
+import AdminProducts from '../components/admin/AdminProducts';
+import AdminFarms from '../components/admin/AdminFarms';
 
 export default function AdminDashboardPage() {
   const { showToast } = useToast();
   const [tab, setTab] = useState('orders');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const [orders, setOrders] = useState([]);
-  const [summary, setSummary] = useState({ totalOrders: 0, totalRevenue: 0, pendingCount: 0 });
+  const [stats, setStats] = useState({
+    totalOrders: 0,
+    totalRevenue: 0,
+    totalCustomers: 0,
+    totalProducts: 0,
+    ordersByStatus: {},
+    lowStockProducts: [],
+    revenueLast7Days: [],
+    topProducts: [],
+  });
   const [products, setProducts] = useState([]);
   const [farms, setFarms] = useState([]);
 
-  const [productModalOpen, setProductModalOpen] = useState(false);
-  const [editingProductId, setEditingProductId] = useState(null);
-  const [productForm, setProductForm] = useState(EMPTY_PRODUCT);
-
-  const [farmModalOpen, setFarmModalOpen] = useState(false);
-  const [farmForm, setFarmForm] = useState(EMPTY_FARM);
-
   const loadAdminData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [ordersRes, productsRes, farmsRes] = await Promise.all([
+      const [statsData, ordersRes, productsRes, farmsRes] = await Promise.all([
+        getAdminStats(),
         api.get('/orders'),
         api.get('/products?limit=50&includeInactive=true'),
         api.get('/farms?includeInactive=true'),
       ]);
+      setStats(statsData);
       setOrders(ordersRes.data.data.orders || []);
-      setSummary(ordersRes.data.data.summary || { totalOrders: 0, totalRevenue: 0, pendingCount: 0 });
       setProducts(productsRes.data.data.products || []);
       setFarms(farmsRes.data.data.farms || []);
     } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
+      const message = getApiErrorMessage(err, 'Failed to load admin dashboard metrics.');
+      setError(message);
+      showToast(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -71,102 +67,24 @@ export default function AdminDashboardPage() {
     loadAdminData();
   }, [loadAdminData]);
 
-  const handleStatusChange = async (orderId, status) => {
-    try {
-      await api.patch(`/orders/${orderId}/status`, { status });
-      showToast(`Order marked as ${status}`);
-      loadAdminData();
-    } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
-    }
-  };
-
-  const openCreateProduct = () => {
-    setEditingProductId(null);
-    setProductForm({ ...EMPTY_PRODUCT, farm: farms[0]?._id || '' });
-    setProductModalOpen(true);
-  };
-
-  const openEditProduct = (prod) => {
-    setEditingProductId(prod._id);
-    setProductForm({
-      name: prod.name,
-      description: prod.description,
-      category: prod.category,
-      price: String(prod.price),
-      unit: prod.unit,
-      stock: String(prod.stock),
-      farm: prod.farm?._id || prod.farm || '',
-      season: prod.season || 'Year-Round',
-      imageUrl: prod.imageUrl || '',
-      featured: Boolean(prod.featured),
-    });
-    setProductModalOpen(true);
-  };
-
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    try {
-      const payload = {
-        ...productForm,
-        price: Number(productForm.price),
-        stock: Number(productForm.stock),
-      };
-      if (editingProductId) {
-        await api.put(`/products/${editingProductId}`, payload);
-        showToast('Produce updated');
-      } else {
-        await api.post('/products', payload);
-        showToast('New produce added');
-      }
-      setProductModalOpen(false);
-      loadAdminData();
-    } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
-    }
-  };
-
-  const handleDeleteProduct = async (id) => {
-    try {
-      await api.delete(`/products/${id}`);
-      showToast('Produce removed');
-      loadAdminData();
-    } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
-    }
-  };
-
-  const handleCreateFarm = async (e) => {
-    e.preventDefault();
-    try {
-      const payload = {
-        ...farmForm,
-        certifications: farmForm.certifications
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-      await api.post('/farms', payload);
-      showToast('Partner farm added');
-      setFarmModalOpen(false);
-      setFarmForm(EMPTY_FARM);
-      loadAdminData();
-    } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
-    }
-  };
-
-  const handleDeleteFarm = async (id) => {
-    try {
-      await api.delete(`/farms/${id}`);
-      showToast('Farm removed');
-      loadAdminData();
-    } catch (err) {
-      showToast(getApiErrorMessage(err), 'error');
-    }
-  };
-
   if (loading) return <LoadingSpinner label="Loading farm operations..." />;
+
+  if (error) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-12">
+        <ErrorState
+          title="Unable to Load Dashboard"
+          message={error}
+          onRetry={loadAdminData}
+        />
+      </div>
+    );
+  }
+
+  const maxDailyRevenue = Math.max(
+    ...(stats.revenueLast7Days || []).map((d) => d.amount),
+    1
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -178,6 +96,9 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-bark/65">Manage harvests, partner farms, and customer dispatches</p>
           </div>
         </div>
+        <Button variant="secondary" size="sm" onClick={loadAdminData}>
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh Stats
+        </Button>
       </div>
 
       {/* KPI Cards */}
@@ -185,20 +106,124 @@ export default function AdminDashboardPage() {
         <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
           <p className="text-xs text-bark/60 font-semibold uppercase">Gross Revenue</p>
           <p className="font-serif text-2xl font-bold text-forest mt-1">
-            ${Number(summary.totalRevenue || 0).toFixed(2)}
+            {formatCurrency(stats.totalRevenue)}
           </p>
+          <p className="text-[11px] text-bark/55 mt-1">Excludes cancelled orders</p>
         </div>
         <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
           <p className="text-xs text-bark/60 font-semibold uppercase">Total Orders</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{summary.totalOrders}</p>
+          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalOrders}</p>
+          <p className="text-[11px] text-bark/55 mt-1">
+            {stats.ordersByStatus?.pending || 0} pending · {stats.ordersByStatus?.delivered || 0} delivered
+          </p>
+        </div>
+        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-bark/60 font-semibold uppercase">Customers</p>
+            <Users className="w-4 h-4 text-forest-light" />
+          </div>
+          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalCustomers}</p>
+          <p className="text-[11px] text-bark/55 mt-1">Registered shoppers</p>
         </div>
         <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
           <p className="text-xs text-bark/60 font-semibold uppercase">Listed Produce</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{products.length}</p>
+          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalProducts}</p>
+          <p className="text-[11px] text-bark/55 mt-1">
+            {(stats.lowStockProducts || []).length} low stock (≤ 10)
+          </p>
         </div>
-        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
-          <p className="text-xs text-bark/60 font-semibold uppercase">Partner Farms</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{farms.length}</p>
+      </div>
+
+      {/* Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 rounded-2xl bg-white border border-bark/10 p-6 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-forest-light" />
+              <h2 className="font-serif text-lg font-bold text-forest">7-Day Revenue</h2>
+            </div>
+            <span className="text-xs text-bark/60">UTC daily totals</span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 border-b border-bark/10 pb-2 min-w-[420px] sm:min-w-0">
+            {(stats.revenueLast7Days || []).map((day) => {
+              const heightPct = day.amount > 0 ? Math.max(8, Math.round((day.amount / maxDailyRevenue) * 100)) : 4;
+              const shortLabel = day.date.slice(5);
+              return (
+                <div key={day.date} className="flex flex-col items-center justify-end h-full group">
+                  <span className="text-[10px] font-semibold text-forest mb-1 opacity-80 group-hover:opacity-100">
+                    {day.amount > 0 ? formatCurrency(day.amount) : '$0'}
+                  </span>
+                  <div className="w-full max-w-[42px] flex-1 flex items-end">
+                    <div
+                      style={{ height: `${heightPct}%` }}
+                      title={`${day.date}: ${formatCurrency(day.amount)}`}
+                      className={`w-full rounded-t-lg transition-all ${
+                        day.amount > 0 ? 'bg-forest hover:bg-forest-light' : 'bg-linen'
+                      }`}
+                    />
+                  </div>
+                  <span className="text-[11px] text-bark/65 mt-2 font-medium">{shortLabel}</span>
+                </div>
+              );
+            })}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-harvest" />
+                <h2 className="font-serif text-base font-bold text-forest">Low-Stock Alerts (≤ 10)</h2>
+              </div>
+              <span className="text-xs font-semibold text-harvest">
+                {(stats.lowStockProducts || []).length}
+              </span>
+            </div>
+            {(stats.lowStockProducts || []).length === 0 ? (
+              <p className="text-xs text-bark/60">All produce items have healthy stock levels.</p>
+            ) : (
+              <ul className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                {stats.lowStockProducts.map((item) => (
+                  <li
+                    key={item._id}
+                    className="flex items-center justify-between text-xs bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2"
+                  >
+                    <span className="font-medium text-bark truncate pr-2">{item.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">
+                      {item.stock} {item.unit || ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp className="w-4 h-4 text-forest-light" />
+              <h2 className="font-serif text-base font-bold text-forest">Top Selling Produce</h2>
+            </div>
+            {(stats.topProducts || []).length === 0 ? (
+              <p className="text-xs text-bark/60">No completed sales recorded yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {stats.topProducts.map((item, idx) => (
+                  <li key={`${item.productId}-${idx}`} className="flex items-center justify-between text-xs">
+                    <span className="text-bark/85 truncate pr-2">
+                      {idx + 1}. {item.name}
+                    </span>
+                    <span className="font-semibold text-forest shrink-0">
+                      {item.quantitySold} sold
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
 
@@ -228,345 +253,11 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
-      {/* Orders Tab */}
-      {tab === 'orders' && (
-        <div className="rounded-2xl bg-white border border-bark/10 overflow-x-auto shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-linen/70 text-xs uppercase text-bark/65">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-bark/10">
-              {orders.map((order) => (
-                <tr key={order._id} className="hover:bg-cream/50">
-                  <td className="px-4 py-3 font-semibold text-forest">{order.orderNumber}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{order.user?.name || order.shippingAddress.fullName}</div>
-                    <div className="text-xs text-bark/60">{order.user?.email}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-bark/75">
-                    {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
-                  </td>
-                  <td className="px-4 py-3 font-bold text-forest">${order.totalPrice.toFixed(2)}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={order.status}
-                      onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg border border-bark/15 bg-cream text-xs font-semibold capitalize"
-                    >
-                      {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-              {orders.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-bark/60">
-                    No customer orders placed yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Products Tab */}
+      {tab === 'orders' && <AdminOrders orders={orders} onOrderUpdated={loadAdminData} />}
       {tab === 'products' && (
-        <div className="space-y-4">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={openCreateProduct}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-forest text-cream text-xs font-semibold hover:bg-forest-light transition"
-            >
-              <Plus className="w-4 h-4" /> Add New Produce
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-white border border-bark/10 overflow-x-auto shadow-sm">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-linen/70 text-xs uppercase text-bark/65">
-                <tr>
-                  <th className="px-4 py-3">Produce</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Farm</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Stock</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bark/10">
-                {products.map((prod) => (
-                  <tr key={prod._id} className="hover:bg-cream/50">
-                    <td className="px-4 py-3 font-semibold text-forest">{prod.name}</td>
-                    <td className="px-4 py-3 text-xs">{prod.category}</td>
-                    <td className="px-4 py-3 text-xs text-bark/75">{prod.farm?.name || '—'}</td>
-                    <td className="px-4 py-3 font-medium">
-                      ${prod.price.toFixed(2)} / {prod.unit}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                          prod.stock <= 5 ? 'bg-amber-100 text-amber-800' : 'bg-sage-soft text-forest'
-                        }`}
-                      >
-                        {prod.stock}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => openEditProduct(prod)}
-                        className="p-1.5 rounded-lg hover:bg-linen text-forest"
-                        title="Edit produce"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteProduct(prod._id)}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
-                        title="Delete produce"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <AdminProducts products={products} farms={farms} onChanged={loadAdminData} />
       )}
-
-      {/* Farms Tab */}
-      {tab === 'farms' && (
-        <div className="space-y-4">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setFarmModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-forest text-cream text-xs font-semibold hover:bg-forest-light transition"
-            >
-              <Plus className="w-4 h-4" /> Register Partner Farm
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {farms.map((farm) => (
-              <div
-                key={farm._id}
-                className="rounded-2xl bg-white border border-bark/10 p-5 flex items-start justify-between gap-4 shadow-sm"
-              >
-                <div>
-                  <h3 className="font-serif text-lg font-bold text-forest">{farm.name}</h3>
-                  <p className="text-xs text-bark/65 mb-2">
-                    {farm.farmerName} · {farm.location}
-                  </p>
-                  <p className="text-xs text-bark/75 line-clamp-2">{farm.bio}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteFarm(farm._id)}
-                  className="p-2 rounded-lg hover:bg-red-50 text-red-600 shrink-0"
-                  title="Delete farm"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Product Modal */}
-      {productModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-serif text-xl font-bold text-forest">
-                {editingProductId ? 'Edit Produce' : 'Add Organic Produce'}
-              </h2>
-              <button type="button" onClick={() => setProductModalOpen(false)} className="p-1">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveProduct} className="space-y-3">
-              <input
-                required
-                placeholder="Product Name"
-                value={productForm.name}
-                onChange={(e) => setProductForm((f) => ({ ...f, name: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <textarea
-                required
-                rows={2}
-                placeholder="Description (min 10 chars)"
-                value={productForm.description}
-                onChange={(e) => setProductForm((f) => ({ ...f, description: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <select
-                  value={productForm.category}
-                  onChange={(e) => setProductForm((f) => ({ ...f, category: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  required
-                  value={productForm.farm}
-                  onChange={(e) => setProductForm((f) => ({ ...f, farm: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                >
-                  <option value="">Select Farm</option>
-                  {farms.map((farm) => (
-                    <option key={farm._id} value={farm._id}>
-                      {farm.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <input
-                  required
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  placeholder="Price ($)"
-                  value={productForm.price}
-                  onChange={(e) => setProductForm((f) => ({ ...f, price: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                />
-                <input
-                  required
-                  placeholder="Unit (lb, bunch)"
-                  value={productForm.unit}
-                  onChange={(e) => setProductForm((f) => ({ ...f, unit: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                />
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  placeholder="Stock"
-                  value={productForm.stock}
-                  onChange={(e) => setProductForm((f) => ({ ...f, stock: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3 items-center">
-                <select
-                  value={productForm.season}
-                  onChange={(e) => setProductForm((f) => ({ ...f, season: e.target.value }))}
-                  className="px-3 py-2 rounded-xl border border-bark/15 text-sm"
-                >
-                  {SEASONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <label className="inline-flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={productForm.featured}
-                    onChange={(e) => setProductForm((f) => ({ ...f, featured: e.target.checked }))}
-                  />
-                  Featured on Home
-                </label>
-              </div>
-              <input
-                placeholder="Image URL (optional)"
-                value={productForm.imageUrl}
-                onChange={(e) => setProductForm((f) => ({ ...f, imageUrl: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-forest text-cream text-sm font-semibold hover:bg-forest-light"
-              >
-                {editingProductId ? 'Save Changes' : 'Create Produce'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Farm Modal */}
-      {farmModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-serif text-xl font-bold text-forest">Register Partner Farm</h2>
-              <button type="button" onClick={() => setFarmModalOpen(false)} className="p-1">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateFarm} className="space-y-3">
-              <input
-                required
-                placeholder="Farm Name"
-                value={farmForm.name}
-                onChange={(e) => setFarmForm((f) => ({ ...f, name: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  required
-                  placeholder="Farmer Name"
-                  value={farmForm.farmerName}
-                  onChange={(e) => setFarmForm((f) => ({ ...f, farmerName: e.target.value }))}
-                  className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-                />
-                <input
-                  required
-                  placeholder="Location (City, State)"
-                  value={farmForm.location}
-                  onChange={(e) => setFarmForm((f) => ({ ...f, location: e.target.value }))}
-                  className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-                />
-              </div>
-              <textarea
-                required
-                rows={3}
-                placeholder="Farm story & practices (min 10 chars)"
-                value={farmForm.bio}
-                onChange={(e) => setFarmForm((f) => ({ ...f, bio: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <input
-                placeholder="Certifications (comma separated)"
-                value={farmForm.certifications}
-                onChange={(e) => setFarmForm((f) => ({ ...f, certifications: e.target.value }))}
-                className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-forest text-cream text-sm font-semibold hover:bg-forest-light"
-              >
-                Create Farm
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      {tab === 'farms' && <AdminFarms farms={farms} onChanged={loadAdminData} />}
     </div>
   );
 }

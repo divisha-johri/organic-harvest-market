@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  Sprout,
   ShoppingBasket,
   User,
   LogOut,
@@ -10,6 +9,7 @@ import {
   ShieldCheck,
   Package,
 } from 'lucide-react';
+import leafMark from '../assets/leafMark.svg';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
@@ -34,9 +34,11 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur-md border-b border-bark/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-full bg-forest text-cream flex items-center justify-center group-hover:bg-forest-light transition">
-            <Sprout className="w-5 h-5 text-sage" />
-          </div>
+          <img
+            src={leafMark}
+            alt="GreenRoots logo"
+            className="w-9 h-9 rounded-full group-hover:scale-105 transition-transform"
+          />
           <div className="leading-tight">
             <span className="font-serif text-xl font-bold text-forest tracking-tight">GreenRoots</span>
             <span className="hidden sm:block text-[10px] uppercase tracking-widest text-forest-light font-semibold">

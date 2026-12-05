@@ -22,6 +22,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.dispatchEvent(new Event('greenroots:unauthorized'));
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 /**
  * Extracts a human-readable error message from standardized { success, message, data } responses.
  */
@@ -44,6 +60,41 @@ export function setStoredToken(token) {
 export async function checkApiHealth() {
   const { data } = await api.get('/health');
   return data;
+}
+
+export async function getProductReviews(productId, params = {}) {
+  const { data } = await api.get(`/products/${productId}/reviews`, { params });
+  return data.data;
+}
+
+export async function createProductReview(productId, payload) {
+  const { data } = await api.post(`/products/${productId}/reviews`, payload);
+  return data.data;
+}
+
+export async function updateReview(reviewId, payload) {
+  const { data } = await api.put(`/reviews/${reviewId}`, payload);
+  return data.data;
+}
+
+export async function deleteReview(reviewId) {
+  const { data } = await api.delete(`/reviews/${reviewId}`);
+  return data.data;
+}
+
+export async function getAdminStats() {
+  const { data } = await api.get('/admin/stats');
+  return data.data;
+}
+
+export async function getOrderById(orderId) {
+  const { data } = await api.get(`/orders/${orderId}`);
+  return data.data.order;
+}
+
+export async function cancelOrder(orderId) {
+  const { data } = await api.patch(`/orders/${orderId}/cancel`);
+  return data.data.order;
 }
 
 export default api;

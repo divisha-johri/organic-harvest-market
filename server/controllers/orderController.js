@@ -1,0 +1,270 @@
+const crypto = require('crypto');
+const Order = require('../models/Order');
+const Product = require('../models/Product');
+const AppError = require('../utils/appError');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendResponse } = require('../utils/apiResponse');
+
+const FREE_SHIPPING_THRESHOLD = 50;
+const STANDARD_SHIPPING_FEE = 5.99;
+const TAX_RATE = 0.08;
+
+/**
+ * Generates a human-friendly order number such as GR-2026-A4F9C2.
+ */
+function generateOrderNumber() {
+  const year = new Date().getFullYear();
+  const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `GR-${year}-${suffix}`;
+}
+
+/**
+ * Rounds currency values to two decimal places.
+ */
+function roundCurrency(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * @desc    Place a new organic produce order
+ * @route   POST /api/orders
+ * @access  Private
+ */
+const createOrder = asyncHandler(async (req, res, next) => {
+  const { items, shippingAddress, paymentMethod, notes } = req.body;
+
+  // Consolidate duplicate product IDs in the cart payload
+  const quantityById = new Map();
+  for (const item of items) {
+    const current = quantityById.get(item.productId) || 0;
+    quantityById.set(item.productId, current + item.quantity);
+  }
+
+  const productIds = Array.from(quantityById.keys());
+  const products = await Product.find({ _id: { $in: productIds }, isActive: true })
+    .populate('farm', 'name')
+    .lean();
+
+  if (products.length !== productIds.length) {
+    return next(new AppError('One or more selected products are unavailable.', 400));
+  }
+
+  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+  const decremented = [];
+
+  try {
+    const orderItems = [];
+    let itemsPrice = 0;
+
+    for (const [productId, quantity] of quantityById.entries()) {
+      const product = productMap.get(productId);
+
+      // Atomic stock decrement guarded by stock >= quantity
+      const updated = await Product.findOneAndUpdate(
+        { _id: productId, isActive: true, stock: { $gte: quantity } },
+        { $inc: { stock: -quantity } },
+        { new: true }
+      );
+
+      if (!updated) {
+        throw new AppError(
+          `Insufficient stock for "${product.name}". Only ${product.stock} ${product.unit}(s) remaining.`,
+          409
+        );
+      }
+
+      decremented.push({ productId, quantity });
+
+      itemsPrice += product.price * quantity;
+      orderItems.push({
+        product: product._id,
+        name: product.name,
+        price: product.price,
+        quantity,
+        unit: product.unit,
+        imageUrl: product.imageUrl,
+        farmName: product.farm?.name || 'Partner Farm',
+      });
+    }
+
+    itemsPrice = roundCurrency(itemsPrice);
+    const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+    const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
+    const totalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
+
+    const order = await Order.create({
+      orderNumber: generateOrderNumber(),
+      user: req.user._id,
+      items: orderItems,
+      shippingAddress,
+      paymentMethod,
+      paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending',
+      itemsPrice,
+      shippingPrice,
+      taxPrice,
+      totalPrice,
+      status: paymentMethod === 'card' ? 'confirmed' : 'pending',
+      notes,
+    });
+
+    return sendResponse(res, 201, true, 'Order placed successfully', { order });
+  } catch (err) {
+    // Roll back stock decrements if a subsequent item or order creation fails
+    if (decremented.length > 0) {
+      await Promise.all(
+        decremented.map(({ productId, quantity }) =>
+          Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
+        )
+      );
+    }
+    return next(err);
+  }
+});
+
+/**
+ * @desc    Get logged-in user's order history
+ * @route   GET /api/orders/my
+ * @access  Private
+ */
+const getMyOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
+
+  return sendResponse(res, 200, true, 'Orders retrieved successfully', { orders });
+});
+
+/**
+ * @desc    Get single order by ID (owner or admin only)
+ * @route   GET /api/orders/:id
+ * @access  Private
+ */
+const getOrderById = asyncHandler(async (req, res, next) => {
+  const order = await Order.findById(req.params.id).populate('user', 'name email').lean();
+  if (!order) {
+    return next(new AppError('Order not found.', 404));
+  }
+
+  const isOwner = order.user?._id?.toString() === req.user._id.toString();
+  if (!isOwner && req.user.role !== 'admin') {
+    return next(new AppError('You do not have permission to view this order.', 403));
+  }
+
+  return sendResponse(res, 200, true, 'Order retrieved successfully', { order });
+});
+
+/**
+ * @desc    Get all orders and revenue metrics (admin)
+ * @route   GET /api/orders
+ * @access  Private/Admin
+ */
+const getAllOrders = asyncHandler(async (req, res) => {
+  const orders = await Order.find()
+    .populate('user', 'name email')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const totalRevenue = roundCurrency(
+    orders
+      .filter((o) => o.status !== 'cancelled')
+      .reduce((sum, o) => sum + o.totalPrice, 0)
+  );
+
+  return sendResponse(res, 200, true, 'All orders retrieved successfully', {
+    orders,
+    summary: {
+      totalOrders: orders.length,
+      totalRevenue,
+      pendingCount: orders.filter((o) => o.status === 'pending').length,
+      activeCount: orders.filter((o) => ['confirmed', 'harvesting', 'shipped'].includes(o.status)).length,
+      deliveredCount: orders.filter((o) => o.status === 'delivered').length,
+    },
+  });
+});
+
+const CANCELLABLE_STATUSES = new Set(['pending', 'confirmed', 'placed']);
+
+/**
+ * Restores inventory stock for all items in a cancelled order.
+ */
+async function restoreOrderStock(order) {
+  await Promise.all(
+    order.items.map((item) =>
+      Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
+    )
+  );
+}
+
+/**
+ * @desc    Update order fulfillment status (admin)
+ * @route   PATCH /api/orders/:id/status
+ * @access  Private/Admin
+ */
+const updateOrderStatus = asyncHandler(async (req, res, next) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    return next(new AppError('Order not found.', 404));
+  }
+
+  const previousStatus = order.status;
+  const nextStatus = req.body.status;
+
+  // Restore inventory if an active order is cancelled
+  if (nextStatus === 'cancelled' && previousStatus !== 'cancelled') {
+    await restoreOrderStock(order);
+  }
+
+  order.status = nextStatus;
+  if (req.body.paymentStatus) {
+    order.paymentStatus = req.body.paymentStatus;
+  } else if (nextStatus === 'delivered' && order.paymentMethod === 'cod') {
+    order.paymentStatus = 'paid';
+  }
+
+  await order.save();
+
+  return sendResponse(res, 200, true, 'Order status updated successfully', { order });
+});
+
+/**
+ * @desc    Allow customer (or admin) to cancel an order while still in placed stage and restore stock
+ * @route   PATCH /api/orders/:id/cancel
+ * @access  Private
+ */
+const cancelOrder = asyncHandler(async (req, res, next) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    return next(new AppError('Order not found.', 404));
+  }
+
+  const isOwner = order.user.toString() === req.user._id.toString();
+  if (!isOwner && req.user.role !== 'admin') {
+    return next(new AppError('You do not have permission to cancel this order.', 403));
+  }
+
+  if (!CANCELLABLE_STATUSES.has(order.status)) {
+    return next(
+      new AppError(
+        `Order cannot be cancelled once its status is "${order.status}".`,
+        400
+      )
+    );
+  }
+
+  await restoreOrderStock(order);
+  order.status = 'cancelled';
+  await order.save();
+
+  const populated = await Order.findById(order._id).populate('user', 'name email').lean();
+
+  return sendResponse(res, 200, true, 'Order cancelled and stock restored successfully', {
+    order: populated,
+  });
+});
+
+module.exports = {
+  createOrder,
+  getMyOrders,
+  getOrderById,
+  getAllOrders,
+  updateOrderStatus,
+  cancelOrder,
+};

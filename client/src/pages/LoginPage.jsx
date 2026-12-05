@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Sprout } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getApiErrorMessage } from '../api/axios';
+import { getApiErrorMessage } from '../services/api';
 
 export default function LoginPage() {
   const { login } = useAuth();

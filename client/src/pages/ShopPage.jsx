@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import api from '../api/axios';
+import api, { getApiErrorMessage } from '../services/api';
+import { useDebounce } from '../hooks/useDebounce';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
 
 const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey'];
 const SEASONS = ['All', 'Spring', 'Summer', 'Autumn', 'Winter', 'Year-Round'];
@@ -15,19 +17,86 @@ export default function ShopPage() {
   const [farms, setFarms] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const search = searchParams.get('search') || '';
   const category = searchParams.get('category') || 'All';
   const farm = searchParams.get('farm') || '';
   const season = searchParams.get('season') || 'All';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
   const sort = searchParams.get('sort') || 'newest';
   const page = Number(searchParams.get('page')) || 1;
 
   const [searchInput, setSearchInput] = useState(search);
+  const [minPriceInput, setMinPriceInput] = useState(minPrice);
+  const [maxPriceInput, setMaxPriceInput] = useState(maxPrice);
+
+  const debouncedSearch = useDebounce(searchInput, 350);
+  const debouncedMinPrice = useDebounce(minPriceInput, 400);
+  const debouncedMaxPrice = useDebounce(maxPriceInput, 400);
 
   useEffect(() => {
     setSearchInput(search);
   }, [search]);
+
+  useEffect(() => {
+    setMinPriceInput(minPrice);
+  }, [minPrice]);
+
+  useEffect(() => {
+    setMaxPriceInput(maxPrice);
+  }, [maxPrice]);
+
+  useEffect(() => {
+    const trimmedSearch = debouncedSearch.trim();
+    const trimmedMin = debouncedMinPrice.trim();
+    const trimmedMax = debouncedMaxPrice.trim();
+
+    // Wait until debounced values match the live inputs so Clear Filters / URL changes aren't overwritten
+    if (
+      trimmedSearch !== searchInput.trim() ||
+      trimmedMin !== minPriceInput.trim() ||
+      trimmedMax !== maxPriceInput.trim()
+    ) {
+      return;
+    }
+
+    if (trimmedSearch === search && trimmedMin === minPrice && trimmedMax === maxPrice) {
+      return;
+    }
+
+    const next = new URLSearchParams(searchParams);
+    if (trimmedSearch) next.set('search', trimmedSearch);
+    else next.delete('search');
+
+    if (trimmedMin !== '' && !Number.isNaN(Number(trimmedMin)) && Number(trimmedMin) >= 0) {
+      next.set('minPrice', trimmedMin);
+    } else if (trimmedMin === '') {
+      next.delete('minPrice');
+    }
+
+    if (trimmedMax !== '' && !Number.isNaN(Number(trimmedMax)) && Number(trimmedMax) >= 0) {
+      next.set('maxPrice', trimmedMax);
+    } else if (trimmedMax === '') {
+      next.delete('maxPrice');
+    }
+
+    next.delete('page');
+    setSearchParams(next, { replace: true });
+  }, [
+    debouncedSearch,
+    debouncedMinPrice,
+    debouncedMaxPrice,
+    searchInput,
+    minPriceInput,
+    maxPriceInput,
+    search,
+    minPrice,
+    maxPrice,
+    searchParams,
+    setSearchParams,
+  ]);
 
   useEffect(() => {
     api
@@ -36,35 +105,34 @@ export default function ShopPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    async function fetchProducts() {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (search) params.set('search', search);
-        if (category && category !== 'All') params.set('category', category);
-        if (farm) params.set('farm', farm);
-        if (season && season !== 'All') params.set('season', season);
-        params.set('sort', sort);
-        params.set('page', String(page));
-        params.set('limit', '9');
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (category && category !== 'All') params.set('category', category);
+      if (farm) params.set('farm', farm);
+      if (season && season !== 'All') params.set('season', season);
+      if (minPrice !== '') params.set('minPrice', minPrice);
+      if (maxPrice !== '') params.set('maxPrice', maxPrice);
+      params.set('sort', sort);
+      params.set('page', String(page));
+      params.set('limit', '9');
 
-        const { data } = await api.get(`/products?${params.toString()}`);
-        if (!active) return;
-        setProducts(data.data.products || []);
-        setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
-      } catch (err) {
-        console.error('Error fetching products:', err);
-      } finally {
-        if (active) setLoading(false);
-      }
+      const { data } = await api.get(`/products?${params.toString()}`);
+      setProducts(data.data.products || []);
+      setPagination(data.data.pagination || { page: 1, totalPages: 1, total: 0 });
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load produce from the market.'));
+    } finally {
+      setLoading(false);
     }
+  }, [search, category, farm, season, minPrice, maxPrice, sort, page]);
+
+  useEffect(() => {
     fetchProducts();
-    return () => {
-      active = false;
-    };
-  }, [search, category, farm, season, sort, page]);
+  }, [fetchProducts]);
 
   const updateFilter = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -84,10 +152,20 @@ export default function ShopPage() {
 
   const clearFilters = () => {
     setSearchInput('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
     setSearchParams({});
   };
 
-  const hasActiveFilters = Boolean(search || category !== 'All' || farm || season !== 'All');
+  const hasActiveFilters = Boolean(
+    search ||
+      category !== 'All' ||
+      farm ||
+      season !== 'All' ||
+      minPrice !== '' ||
+      maxPrice !== '' ||
+      sort !== 'newest'
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -123,7 +201,7 @@ export default function ShopPage() {
           <div className="flex flex-wrap gap-2.5 items-center">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-bark/60">
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Filter:</span>
+              <span>Filters:</span>
             </div>
 
             <select
@@ -153,6 +231,30 @@ export default function ShopPage() {
               ))}
             </select>
 
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={minPriceInput}
+                onChange={(e) => setMinPriceInput(e.target.value)}
+                placeholder="Min $"
+                aria-label="Minimum price"
+                className="w-24 px-3 py-2.5 rounded-xl border border-bark/15 bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+              />
+              <span className="text-bark/40 text-xs">–</span>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={maxPriceInput}
+                onChange={(e) => setMaxPriceInput(e.target.value)}
+                placeholder="Max $"
+                aria-label="Maximum price"
+                className="w-24 px-3 py-2.5 rounded-xl border border-bark/15 bg-cream/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+              />
+            </div>
+
             <select
               value={sort}
               onChange={(e) => updateFilter('sort', e.target.value)}
@@ -167,7 +269,7 @@ export default function ShopPage() {
           </div>
         </div>
 
-        {/* Category Pills */}
+        {/* Category Pills & Clear Filters */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-bark/10">
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
@@ -190,9 +292,9 @@ export default function ShopPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:underline"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-50 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
             >
-              <X className="w-3.5 h-3.5" /> Reset filters
+              <X className="w-3.5 h-3.5" /> Clear filters
             </button>
           )}
         </div>
@@ -201,11 +303,17 @@ export default function ShopPage() {
       {/* Results */}
       {loading ? (
         <LoadingSpinner />
+      ) : error ? (
+        <ErrorState
+          title="Could not load produce"
+          message={error}
+          onRetry={fetchProducts}
+        />
       ) : products.length === 0 ? (
         <EmptyState
           title="No produce matches those filters"
-          description="Try clearing your search or choosing a different harvest category."
-          actionLabel="Show All Produce"
+          description="Try clearing your search or widening your price range."
+          actionLabel="Clear filters"
           onAction={clearFilters}
         />
       ) : (

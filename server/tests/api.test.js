@@ -1,15 +1,16 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
+const jwt = require('jsonwebtoken');
 
 process.env.NODE_ENV = 'test';
-process.env.USE_IN_MEMORY_DB = 'true';
+process.env.MONGODB_URI = '';
 process.env.JWT_SECRET = 'test_secret_key_for_greenroots_api_tests_2026';
 
-const { connectDB, disconnectDB } = require('../src/config/db');
-const app = require('../src/app');
-const User = require('../src/models/User');
-const { seedDatabase } = require('../src/seed/seedData');
+const { connectDB, disconnectDB } = require('../config/db');
+const app = require('../app');
+const User = require('../models/User');
+const { seedDatabase } = require('../../database/seeds/seedData');
 
 let adminToken;
 let customerToken;
@@ -202,5 +203,232 @@ describe('GreenRoots REST API Integration Tests', () => {
 
     const restoredProd = await request(app).get(`/api/products/${seededProductId}`);
     assert.equal(restoredProd.body.data.product.stock, initialStock);
+  });
+
+  it('Product reviews API enforces uniqueness, ownership/admin RBAC, and recalculates Product rating', async () => {
+    // Seeded Tuscan Lacinato Kale starts with 1 seeded review (rating 5)
+    const initialList = await request(app).get(`/api/products/${seededProductId}/reviews?page=1&limit=5`);
+    assert.equal(initialList.status, 200);
+    assert.equal(initialList.body.data.reviews.length, 1);
+    assert.equal(initialList.body.data.summary.numReviews, 1);
+    assert.equal(initialList.body.data.summary.rating, 5);
+
+    // Unauthenticated POST fails with 401
+    const unauth = await request(app)
+      .post(`/api/products/${seededProductId}/reviews`)
+      .send({ rating: 4, comment: 'Should require login first.' });
+    assert.equal(unauth.status, 401);
+
+    // Alice creates a 3-star review -> average becomes (5 + 3) / 2 = 4.0
+    const created = await request(app)
+      .post(`/api/products/${seededProductId}/reviews`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ rating: 3, comment: 'Fresh leaves, a bit smaller bunch than expected.' });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.data.productRating.numReviews, 2);
+    assert.equal(created.body.data.productRating.rating, 4);
+    const reviewId = created.body.data.review._id;
+
+    // Duplicate review by Alice fails with 409
+    const duplicate = await request(app)
+      .post(`/api/products/${seededProductId}/reviews`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ rating: 5, comment: 'Trying to review twice.' });
+    assert.equal(duplicate.status, 409);
+
+    // Bob cannot update Alice's review -> 403
+    const forbiddenUpdate = await request(app)
+      .put(`/api/reviews/${reviewId}`)
+      .set('Authorization', `Bearer ${customer2Token}`)
+      .send({ rating: 1 });
+    assert.equal(forbiddenUpdate.status, 403);
+
+    // Alice updates her review to 4 stars -> average becomes (5 + 4) / 2 = 4.5
+    const updated = await request(app)
+      .put(`/api/reviews/${reviewId}`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ rating: 4, comment: 'Actually made great kale chips—updating to 4 stars!' });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.data.productRating.rating, 4.5);
+
+    // Admin can delete Alice's review -> reverts to 1 review with rating 5
+    const deleted = await request(app)
+      .delete(`/api/reviews/${reviewId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.body.data.productRating.numReviews, 1);
+    assert.equal(deleted.body.data.productRating.rating, 5);
+  });
+
+  it('GET /api/admin/stats enforces admin authorization and returns aggregated analytics', async () => {
+    const unauth = await request(app).get('/api/admin/stats');
+    assert.equal(unauth.status, 401);
+
+    const forbidden = await request(app)
+      .get('/api/admin/stats')
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(forbidden.status, 403);
+    assert.equal(forbidden.body.success, false);
+
+    // Place a valid non-cancelled order so revenueLast7Days & topProducts are populated
+    const orderRes = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 3 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'card',
+      });
+    assert.equal(orderRes.status, 201);
+
+    const statsRes = await request(app)
+      .get('/api/admin/stats')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(statsRes.status, 200);
+    assert.equal(statsRes.body.success, true);
+
+    const data = statsRes.body.data;
+    assert.ok(data.totalRevenue > 0);
+    assert.equal(data.totalOrders, 2);
+    assert.equal(data.ordersByStatus.confirmed, 1);
+    assert.equal(data.ordersByStatus.cancelled, 1);
+    assert.ok(data.totalCustomers >= 2);
+    assert.equal(data.totalProducts, 12);
+    assert.ok(Array.isArray(data.lowStockProducts));
+    assert.equal(data.revenueLast7Days.length, 7);
+    assert.ok(data.topProducts.length >= 1);
+    assert.equal(data.topProducts[0].quantitySold, 3);
+  });
+
+  it('Customer cancel endpoint restores stock when placed, blocks other users (403), and blocks shipped orders (400)', async () => {
+    const prodBefore = await request(app).get(`/api/products/${seededProductId}`);
+    const stockBefore = prodBefore.body.data.product.stock;
+
+    // Customer 1 places a COD order (starts as 'pending' / placed)
+    const createRes = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 2 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'cod',
+      });
+    assert.equal(createRes.status, 201);
+    const orderId = createRes.body.data.order._id;
+
+    // Admin can open any user's order
+    const adminRead = await request(app)
+      .get(`/api/orders/${orderId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(adminRead.status, 200);
+
+    // Another customer cannot cancel Alice's order
+    const crossCancel = await request(app)
+      .patch(`/api/orders/${orderId}/cancel`)
+      .set('Authorization', `Bearer ${customer2Token}`);
+    assert.equal(crossCancel.status, 403);
+
+    // Alice cancels her own order while still in placed stage -> stock restored
+    const selfCancel = await request(app)
+      .patch(`/api/orders/${orderId}/cancel`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(selfCancel.status, 200);
+    assert.equal(selfCancel.body.data.order.status, 'cancelled');
+
+    const prodAfterCancel = await request(app).get(`/api/products/${seededProductId}`);
+    assert.equal(prodAfterCancel.body.data.product.stock, stockBefore);
+
+    // Second order shipped by admin cannot be cancelled by customer -> 400
+    const createRes2 = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'card',
+      });
+    const order2Id = createRes2.body.data.order._id;
+
+    await request(app)
+      .patch(`/api/orders/${order2Id}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'shipped' });
+
+    const lateCancel = await request(app)
+      .patch(`/api/orders/${order2Id}/cancel`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(lateCancel.status, 400);
+  });
+
+  it('Rejects expired JWT tokens (401) and out-of-stock orders (409)', async () => {
+    const expiredToken = jwt.sign(
+      { id: '000000000000000000000001', role: 'customer' },
+      process.env.JWT_SECRET,
+      { expiresIn: '-10s' }
+    );
+
+    const expiredMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${expiredToken}`);
+    assert.equal(expiredMe.status, 401);
+    assert.equal(expiredMe.body.success, false);
+
+    // Create a zero-stock product as admin and verify checkout fails with 409
+    const zeroProd = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Out of Stock Radishes',
+        description: 'Temporarily sold out heirloom radishes.',
+        category: 'Vegetables',
+        price: 3.5,
+        unit: 'bunch',
+        stock: 0,
+        farm: seededFarmId,
+      });
+    assert.equal(zeroProd.status, 201);
+    const zeroId = zeroProd.body.data.product._id;
+
+    const orderZero = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: zeroId, quantity: 1 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'card',
+      });
+    assert.equal(orderZero.status, 409);
+
+    await request(app)
+      .delete(`/api/products/${zeroId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
   });
 });

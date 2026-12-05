@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { User, Save } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getApiErrorMessage } from '../api/axios';
+import { getApiErrorMessage } from '../services/api';
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();

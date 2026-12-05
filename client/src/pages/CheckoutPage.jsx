@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CreditCard, Truck, CheckCircle2 } from 'lucide-react';
-import api, { getApiErrorMessage } from '../api/axios';
+import api, { getApiErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -53,9 +53,10 @@ export default function CheckoutPage() {
         notes,
       };
       const { data } = await api.post('/orders', payload);
+      const createdOrder = data.data.order;
       clearCart();
-      showToast(`Order ${data.data.order.orderNumber} placed!`);
-      navigate('/orders');
+      showToast(`Order ${createdOrder.orderNumber} placed!`);
+      navigate(`/order-success/${createdOrder._id}`, { state: { order: createdOrder } });
     } catch (err) {
       showToast(getApiErrorMessage(err), 'error');
     } finally {

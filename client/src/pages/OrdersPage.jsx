@@ -1,31 +1,47 @@
-import { useEffect, useState } from 'react';
-import { Package, Calendar, MapPin } from 'lucide-react';
-import api from '../api/axios';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Package, Calendar, MapPin, ArrowRight } from 'lucide-react';
+import api, { getApiErrorMessage } from '../services/api';
+import { formatCurrency, formatDate } from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
-
-const STATUS_BADGE = {
-  pending: 'bg-amber-100 text-amber-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  harvesting: 'bg-emerald-100 text-emerald-800',
-  shipped: 'bg-indigo-100 text-indigo-800',
-  delivered: 'bg-sage-soft text-forest',
-  cancelled: 'bg-red-100 text-red-700',
-};
+import ErrorState from '../components/ErrorState';
+import Badge, { ORDER_STATUS_BADGE_VARIANT } from '../components/Badge';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  useEffect(() => {
-    api
-      .get('/orders/my')
-      .then((res) => setOrders(res.data.data.orders || []))
-      .catch((err) => console.error('Failed to load orders:', err))
-      .finally(() => setLoading(false));
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get('/orders/my');
+      setOrders(res.data.data.orders || []);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load your harvest orders.'));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
   if (loading) return <LoadingSpinner label="Loading your harvest orders..." />;
+  if (error) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-10">
+        <ErrorState
+          title="Could not load orders"
+          message={error}
+          onRetry={loadOrders}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -44,17 +60,21 @@ export default function OrdersPage() {
       ) : (
         <div className="space-y-5">
           {orders.map((order) => (
-            <div
+            <Link
               key={order._id}
-              className="rounded-2xl bg-white border border-bark/10 p-5 sm:p-6 shadow-sm space-y-4"
+              to={`/orders/${order._id}`}
+              className="block rounded-2xl bg-white border border-bark/10 p-5 sm:p-6 shadow-sm hover:border-forest/35 hover:shadow-md transition space-y-4 group"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bark/10 pb-3.5">
                 <div>
-                  <span className="font-serif text-lg font-bold text-forest">{order.orderNumber}</span>
+                  <span className="font-serif text-lg font-bold text-forest group-hover:text-forest-light inline-flex items-center gap-1.5">
+                    {order.orderNumber}
+                    <ArrowRight className="w-4 h-4 opacity-60 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
                   <div className="flex items-center gap-3 text-xs text-bark/65 mt-0.5">
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
-                      {new Date(order.createdAt).toLocaleDateString()}
+                      {formatDate(order.createdAt)}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" />
@@ -64,14 +84,13 @@ export default function OrdersPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                      STATUS_BADGE[order.status] || 'bg-linen text-bark'
-                    }`}
+                  <Badge
+                    variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
+                    className="capitalize"
                   >
                     {order.status}
-                  </span>
-                  <span className="text-lg font-bold text-forest">${order.totalPrice.toFixed(2)}</span>
+                  </Badge>
+                  <span className="text-lg font-bold text-forest">{formatCurrency(order.totalPrice)}</span>
                 </div>
               </div>
 
@@ -94,7 +113,7 @@ export default function OrdersPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
