@@ -1,0 +1,49 @@
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const TOKEN_STORAGE_KEY = 'greenroots_token';
+
+/**
+ * Shared Axios instance configured with VITE_API_URL and cookie/Bearer auth support.
+ */
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+/**
+ * Extracts a human-readable error message from standardized { success, message, data } responses.
+ */
+export function getApiErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
+  const responseData = err?.response?.data;
+  if (responseData?.data?.errors?.length) {
+    return responseData.data.errors.map((e) => e.message).join(' ');
+  }
+  return responseData?.message || err?.message || fallback;
+}
+
+export function setStoredToken(token) {
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
+export async function checkApiHealth() {
+  const { data } = await api.get('/health');
+  return data;
+}
+
+export default api;

@@ -1,0 +1,14 @@
+{
+  "name": "greenroots-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GreenRoots - Direct-from-farm organic produce e-commerce monorepo",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "build:client": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server test"
+  }
+}

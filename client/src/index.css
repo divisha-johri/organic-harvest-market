@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream text-bark font-sans;
+  }
+
+  h1, h2, h3, .font-display {
+    @apply font-serif;
+  }
+}

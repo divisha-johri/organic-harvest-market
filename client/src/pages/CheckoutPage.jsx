@@ -1,0 +1,238 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CreditCard, Truck, CheckCircle2 } from 'lucide-react';
+import api, { getApiErrorMessage } from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
+import EmptyState from '../components/EmptyState';
+
+export default function CheckoutPage() {
+  const { user } = useAuth();
+  const { items, subtotal, shippingEstimate, taxEstimate, totalEstimate, clearCart } = useCart();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
+  const [shippingAddress, setShippingAddress] = useState({
+    fullName: user?.name || '',
+    street: user?.address?.street || '',
+    city: user?.address?.city || '',
+    state: user?.address?.state || '',
+    postalCode: user?.address?.postalCode || '',
+    phone: user?.phone || '',
+  });
+  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  if (items.length === 0) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-14">
+        <EmptyState
+          title="No items to check out"
+          description="Add fresh organic produce to your basket before checking out."
+          actionLabel="Shop Harvest Market"
+          actionTo="/shop"
+        />
+      </div>
+    );
+  }
+
+  const handleField = (field, value) => {
+    setShippingAddress((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handlePlaceOrder = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const payload = {
+        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        shippingAddress,
+        paymentMethod,
+        notes,
+      };
+      const { data } = await api.post('/orders', payload);
+      clearCart();
+      showToast(`Order ${data.data.order.orderNumber} placed!`);
+      navigate('/orders');
+    } catch (err) {
+      showToast(getApiErrorMessage(err), 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <h1 className="font-serif text-3xl font-bold text-forest mb-8">Farm-to-Door Checkout</h1>
+
+      <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
+            <h2 className="font-serif text-xl font-bold text-forest">Delivery Details</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-bark/75 mb-1">Full Name</label>
+                <input
+                  required
+                  value={shippingAddress.fullName}
+                  onChange={(e) => handleField('fullName', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-bark/75 mb-1">Street Address</label>
+                <input
+                  required
+                  value={shippingAddress.street}
+                  onChange={(e) => handleField('street', e.target.value)}
+                  placeholder="742 Evergreen Terrace"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-bark/75 mb-1">City</label>
+                <input
+                  required
+                  value={shippingAddress.city}
+                  onChange={(e) => handleField('city', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-bark/75 mb-1">State / Region</label>
+                <input
+                  required
+                  value={shippingAddress.state}
+                  onChange={(e) => handleField('state', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-bark/75 mb-1">Postal Code</label>
+                <input
+                  required
+                  value={shippingAddress.postalCode}
+                  onChange={(e) => handleField('postalCode', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-bark/75 mb-1">Phone Number</label>
+                <input
+                  required
+                  value={shippingAddress.phone}
+                  onChange={(e) => handleField('phone', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
+            <h2 className="font-serif text-xl font-bold text-forest">Payment Method</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('card')}
+                className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
+                  paymentMethod === 'card'
+                    ? 'border-forest bg-sage-soft/40'
+                    : 'border-bark/15 hover:bg-linen/60'
+                }`}
+              >
+                <CreditCard className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-forest">Pay Now (Card)</p>
+                  <p className="text-xs text-bark/65">Instant order confirmation</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('cod')}
+                className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
+                  paymentMethod === 'cod'
+                    ? 'border-forest bg-sage-soft/40'
+                    : 'border-bark/15 hover:bg-linen/60'
+                }`}
+              >
+                <Truck className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-forest">Cash on Delivery</p>
+                  <p className="text-xs text-bark/65">Pay when your crate arrives</p>
+                </div>
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-bark/75 mb-1">
+                Delivery Instructions (optional)
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Leave crate on shaded front porch..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Summary */}
+        <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
+          <h2 className="font-serif text-xl font-bold text-forest">Harvest Crate</h2>
+          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+            {items.map((item) => (
+              <div key={item.productId} className="flex justify-between text-xs">
+                <span className="text-bark/80">
+                  {item.quantity} × {item.name}
+                </span>
+                <span className="font-semibold text-forest">
+                  ${(item.price * item.quantity).toFixed(2)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-bark/10 pt-3 space-y-2 text-sm">
+            <div className="flex justify-between text-bark/75">
+              <span>Subtotal</span>
+              <span>${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-bark/75">
+              <span>Delivery</span>
+              <span>{shippingEstimate === 0 ? 'Free' : `$${shippingEstimate.toFixed(2)}`}</span>
+            </div>
+            <div className="flex justify-between text-bark/75">
+              <span>Tax (8%)</span>
+              <span>${taxEstimate.toFixed(2)}</span>
+            </div>
+            <div className="border-t border-bark/10 pt-2.5 flex justify-between font-bold text-base text-forest">
+              <span>Total</span>
+              <span>${totalEstimate.toFixed(2)}</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-forest text-cream font-semibold text-sm hover:bg-forest-light disabled:opacity-60 transition"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            {submitting ? 'Placing Harvest Order...' : 'Place Harvest Order'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
