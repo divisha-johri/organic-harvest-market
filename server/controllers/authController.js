@@ -1,8 +1,28 @@
+const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
+const env = require('../config/env');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
 const { signToken, setTokenCookie, clearTokenCookie } = require('../utils/jwt');
+
+let googleOAuthClient = null;
+let customGoogleTokenVerifier = null;
+
+function getGoogleOAuthClient() {
+  if (!googleOAuthClient) {
+    googleOAuthClient = new OAuth2Client();
+  }
+  return googleOAuthClient;
+}
+
+/**
+ * Allows automated tests to inject a stub verifier for Google ID tokens without hitting Google JWKS.
+ */
+function _setGoogleTokenVerifierForTests(verifierFn) {
+  customGoogleTokenVerifier = verifierFn;
+}
 
 /**
  * Formats user document into a safe public object without sensitive fields.
@@ -14,6 +34,8 @@ function sanitizeUser(user) {
     email: user.email,
     role: user.role,
     phone: user.phone,
+    avatar: user.avatar || '',
+    authProvider: user.authProvider || 'local',
     address: user.address,
     addresses: user.addresses || [],
     createdAt: user.createdAt,
@@ -75,19 +97,211 @@ const register = asyncHandler(async (req, res, next) => {
  * @access  Public
  */
 const login = asyncHandler(async (req, res, next) => {
-  const { email, password } = req.body;
+  const { email, password, rememberMe = true } = req.body;
 
   const user = await User.findOne({ email }).select('+password');
-  if (!user || !(await user.comparePassword(password))) {
+  if (!user) {
     return next(new AppError('Invalid email or password.', 401));
+  }
+
+  if (!user.password && user.authProvider === 'google') {
+    return next(
+      new AppError(
+        'This account uses Google Sign-In. Click "Continue with Google" or use Forgot Password to set one.',
+        401
+      )
+    );
+  }
+
+  if (!(await user.comparePassword(password))) {
+    return next(new AppError('Invalid email or password.', 401));
+  }
+
+  const token = signToken(user, { rememberMe });
+  setTokenCookie(res, token, { rememberMe });
+
+  return sendResponse(res, 200, true, 'Logged in successfully', {
+    user: sanitizeUser(user),
+    token,
+  });
+});
+
+/**
+ * @desc    Authenticate or register user via Google Sign-In ID token
+ * @route   POST /api/auth/google
+ * @access  Public
+ */
+const googleAuth = asyncHandler(async (req, res, next) => {
+  const googleClientId = env.googleClientId;
+  if (!googleClientId) {
+    return next(
+      new AppError(
+        'Google Sign-In is not configured on this server (GOOGLE_CLIENT_ID is missing).',
+        503
+      )
+    );
+  }
+
+  const { credential } = req.body;
+  let payload;
+  try {
+    if (customGoogleTokenVerifier) {
+      payload = await customGoogleTokenVerifier(credential, googleClientId);
+    } else {
+      const ticket = await getGoogleOAuthClient().verifyIdToken({
+        idToken: credential,
+        audience: googleClientId,
+      });
+      payload = ticket.getPayload();
+    }
+  } catch {
+    return next(new AppError('Invalid or expired Google Sign-In token.', 401));
+  }
+
+  const googleId = payload?.sub;
+  const email = payload?.email ? String(payload.email).trim().toLowerCase() : '';
+  const name = payload?.name ? String(payload.name).trim() : '';
+  const avatar = payload?.picture ? String(payload.picture).trim() : '';
+
+  if (!googleId || !email) {
+    return next(new AppError('Google account did not return a verified email address.', 400));
+  }
+  if (payload.email_verified === false) {
+    return next(new AppError('Please verify your Google account email before signing in.', 401));
+  }
+
+  let user = await User.findOne({ $or: [{ googleId }, { email }] });
+  let isNewUser = false;
+
+  if (!user) {
+    isNewUser = true;
+    user = await User.create({
+      name: name || email.split('@')[0],
+      email,
+      googleId,
+      avatar,
+      authProvider: 'google',
+      role: 'customer',
+    });
+  } else {
+    let dirty = false;
+    if (!user.googleId) {
+      user.googleId = googleId;
+      dirty = true;
+    }
+    if (avatar && !user.avatar) {
+      user.avatar = avatar;
+      dirty = true;
+    }
+    if (dirty) {
+      await user.save();
+    }
   }
 
   const token = signToken(user);
   setTokenCookie(res, token);
 
-  return sendResponse(res, 200, true, 'Logged in successfully', {
+  return sendResponse(
+    res,
+    isNewUser ? 201 : 200,
+    true,
+    isNewUser ? 'Google account registered successfully' : 'Signed in with Google successfully',
+    {
+      user: sanitizeUser(user),
+      token,
+    }
+  );
+});
+
+/**
+ * @desc    Generate a 15-minute password reset token (returns demo link/token when SMTP is unset)
+ * @route   POST /api/auth/forgot-password
+ * @access  Public
+ */
+const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    return sendResponse(
+      res,
+      200,
+      true,
+      'If an account exists for that email, password reset instructions are ready.',
+      null
+    );
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+  user.resetPasswordToken = hashedToken;
+  user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await user.save({ validateBeforeSave: false });
+
+  const primaryClientUrl =
+    String(env.clientUrl || 'http://localhost:5173')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '') || 'http://localhost:5173';
+  const resetUrl = `${primaryClientUrl}/login?mode=reset&token=${rawToken}`;
+  const isSmtpConfigured = Boolean(
+    process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+  );
+
+  if (!isSmtpConfigured) {
+    return sendResponse(
+      res,
+      200,
+      true,
+      'SMTP email is not configured — use this 15-minute reset link or token to update your password.',
+      {
+        resetUrl,
+        resetToken: rawToken,
+        expiresInMinutes: 15,
+        deliveryMode: 'demo',
+      }
+    );
+  }
+
+  return sendResponse(
+    res,
+    200,
+    true,
+    'If an account exists for that email, a password reset link has been sent.',
+    null
+  );
+});
+
+/**
+ * @desc    Reset user password using a valid unexpired reset token
+ * @route   POST /api/auth/reset-password
+ * @access  Public
+ */
+const resetPassword = asyncHandler(async (req, res, next) => {
+  const { token, password } = req.body;
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpiresAt: { $gt: new Date() },
+  });
+
+  if (!user) {
+    return next(new AppError('Password reset token is invalid or has expired.', 400));
+  }
+
+  user.password = password;
+  user.resetPasswordToken = null;
+  user.resetPasswordExpiresAt = null;
+  await user.save();
+
+  const authToken = signToken(user);
+  setTokenCookie(res, authToken);
+
+  return sendResponse(res, 200, true, 'Password updated and signed in successfully', {
     user: sanitizeUser(user),
-    token,
+    token: authToken,
   });
 });
 
@@ -245,6 +459,9 @@ const setDefaultAddress = asyncHandler(async (req, res, next) => {
 module.exports = {
   register,
   login,
+  googleAuth,
+  forgotPassword,
+  resetPassword,
   logout,
   getMe,
   updateProfile,
@@ -252,4 +469,5 @@ module.exports = {
   updateAddress,
   deleteAddress,
   setDefaultAddress,
+  _setGoogleTokenVerifierForTests,
 };

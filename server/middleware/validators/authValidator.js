@@ -72,6 +72,29 @@ const loginSchema = {
   body: z.object({
     email: z.string().trim().email('Please provide a valid email address').toLowerCase(),
     password: z.string().min(1, 'Password is required'),
+    rememberMe: z.boolean().optional().default(true),
+  }),
+};
+
+const googleAuthSchema = {
+  body: z.object({
+    credential: z.string().trim().min(10, 'Google credential token is required'),
+  }),
+};
+
+const forgotPasswordSchema = {
+  body: z.object({
+    email: z.string().trim().email('Please provide a valid email address').toLowerCase(),
+  }),
+};
+
+const resetPasswordSchema = {
+  body: z.object({
+    token: z.string().trim().min(10, 'Reset token is required'),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .max(128, 'Password cannot exceed 128 characters'),
   }),
 };
 
@@ -103,6 +126,9 @@ const addressIdParamSchema = {
 module.exports = {
   registerSchema,
   loginSchema,
+  googleAuthSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   updateProfileSchema,
   addAddressSchema,
   updateAddressSchema,

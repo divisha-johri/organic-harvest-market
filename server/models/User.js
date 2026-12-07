@@ -115,9 +115,41 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
+      required: [
+        function passwordRequired() {
+          return this.authProvider !== 'google';
+        },
+        'Password is required',
+      ],
       minlength: [8, 'Password must be at least 8 characters'],
       select: false,
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
+    },
+    googleId: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      default: undefined,
+    },
+    avatar: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    resetPasswordToken: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    resetPasswordExpiresAt: {
+      type: Date,
+      select: false,
+      default: null,
     },
     role: {
       type: String,
@@ -145,7 +177,7 @@ const userSchema = new mongoose.Schema(
  * Hash password before saving whenever it has been modified.
  */
 userSchema.pre('save', async function hashPassword(next) {
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
   next();
@@ -155,6 +187,7 @@ userSchema.pre('save', async function hashPassword(next) {
  * Compare plaintext candidate password against stored bcrypt hash.
  */
 userSchema.methods.comparePassword = function comparePassword(candidatePassword) {
+  if (!this.password) return Promise.resolve(false);
   return bcrypt.compare(candidatePassword, this.password);
 };
 

@@ -2,6 +2,9 @@ const express = require('express');
 const {
   register,
   login,
+  googleAuth,
+  forgotPassword,
+  resetPassword,
   logout,
   getMe,
   updateProfile,
@@ -15,6 +18,9 @@ const validate = require('../middleware/validateMiddleware');
 const {
   registerSchema,
   loginSchema,
+  googleAuthSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   updateProfileSchema,
   addAddressSchema,
   updateAddressSchema,
@@ -25,6 +31,9 @@ const router = express.Router();
 
 router.post('/register', validate(registerSchema), register);
 router.post('/login', validate(loginSchema), login);
+router.post('/google', validate(googleAuthSchema), googleAuth);
+router.post('/forgot-password', validate(forgotPasswordSchema), forgotPassword);
+router.post('/reset-password', validate(resetPasswordSchema), resetPassword);
 router.post('/logout', logout);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, validate(updateProfileSchema), updateProfile);

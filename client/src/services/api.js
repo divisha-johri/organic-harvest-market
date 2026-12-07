@@ -189,4 +189,14 @@ export async function verifyRazorpayPayment(payload) {
   return data.data.order;
 }
 
+export async function requestPasswordReset(email) {
+  const { data } = await api.post('/auth/forgot-password', { email });
+  return data;
+}
+
+export async function resetPasswordWithToken(payload) {
+  const { data } = await api.post('/auth/reset-password', payload);
+  return data.data;
+}
+
 export default api;

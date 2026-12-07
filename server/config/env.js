@@ -31,6 +31,12 @@ const env = {
   get isRazorpayConfigured() {
     return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
   },
+  get googleClientId() {
+    return (process.env.GOOGLE_CLIENT_ID || '').trim();
+  },
+  get isGoogleOAuthConfigured() {
+    return Boolean(this.googleClientId);
+  },
   validateRequiredEnv() {
     const missing = [];
     if (!this.jwtSecret) {

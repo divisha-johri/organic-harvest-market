@@ -6,11 +6,11 @@ const COOKIE_NAME = 'greenroots_token';
 /**
  * Generates a signed JWT containing user ID and role.
  */
-function signToken(user) {
+function signToken(user, { rememberMe = true } = {}) {
   return jwt.sign(
     { id: user._id.toString(), role: user.role },
     env.jwtSecret,
-    { expiresIn: env.jwtExpiresIn }
+    { expiresIn: rememberMe ? env.jwtExpiresIn : '1d' }
   );
 }
 
@@ -24,15 +24,18 @@ function verifyToken(token) {
 /**
  * Sets an httpOnly authentication cookie on the response.
  */
-function setTokenCookie(res, token) {
+function setTokenCookie(res, token, { rememberMe = true } = {}) {
   const isProd = env.nodeEnv === 'production';
-  res.cookie(COOKIE_NAME, token, {
+  const cookieOpts = {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  });
+  };
+  if (rememberMe) {
+    cookieOpts.maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
+  }
+  res.cookie(COOKIE_NAME, token, cookieOpts);
 }
 
 /**

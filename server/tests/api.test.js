@@ -1163,4 +1163,101 @@ describe('GreenRoots REST API Integration Tests', () => {
       .set('Authorization', `Bearer ${ghostToken}`);
     assert.equal(ghostMe.status, 401);
   });
+
+  it('Google OAuth login links/creates users cleanly and Forgot/Reset Password updates passwords', async () => {
+    const { _setGoogleTokenVerifierForTests } = require('../controllers/authController');
+
+    // Missing GOOGLE_CLIENT_ID gracefully returns 503
+    delete process.env.GOOGLE_CLIENT_ID;
+    const unconfiguredRes = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'stub-google-id-token-12345' });
+    assert.equal(unconfiguredRes.status, 503);
+
+    process.env.GOOGLE_CLIENT_ID = 'test-google-client.apps.googleusercontent.com';
+    try {
+      _setGoogleTokenVerifierForTests(async (idToken) => {
+        if (idToken === 'valid-new-google-token') {
+          return {
+            sub: 'google-uid-9001',
+            email: 'guser@greenroots.test',
+            name: 'Google Tester',
+            picture: 'https://example.com/avatar.png',
+            email_verified: true,
+          };
+        }
+        if (idToken === 'valid-link-existing-token') {
+          return {
+            sub: 'google-uid-9002',
+            email: 'clara.oauth@greenroots.test',
+            name: 'Clara OAuth',
+            picture: 'https://example.com/clara.png',
+            email_verified: true,
+          };
+        }
+        throw new Error('Invalid token');
+      });
+
+      // Invalid token fails with 401
+      const badGoogleRes = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'bad-token-123456' });
+      assert.equal(badGoogleRes.status, 401);
+
+      // Creates new Google customer account + httpOnly cookie (no password required)
+      const newGoogleRes = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'valid-new-google-token' });
+      assert.equal(newGoogleRes.status, 201);
+      assert.equal(newGoogleRes.body.data.user.email, 'guser@greenroots.test');
+      assert.equal(newGoogleRes.body.data.user.authProvider, 'google');
+      assert.ok(newGoogleRes.headers['set-cookie']?.some((c) => c.includes('greenroots_token=')));
+
+      // Existing local account gets linked on matching email
+      const localEmail = 'clara.oauth@greenroots.test';
+      const localReg = await request(app).post('/api/auth/register').send({
+        name: 'Clara Local',
+        email: localEmail,
+        password: 'OldPassword!2026',
+      });
+      assert.equal(localReg.status, 201);
+
+      const linkedGoogleRes = await request(app)
+        .post('/api/auth/google')
+        .send({ credential: 'valid-link-existing-token' });
+      assert.equal(linkedGoogleRes.status, 200);
+      assert.equal(linkedGoogleRes.body.data.user.email, localEmail);
+      assert.equal(linkedGoogleRes.body.data.user.avatar, 'https://example.com/clara.png');
+
+      // Forgot Password returns demo token/url when SMTP is unset
+      const forgotRes = await request(app)
+        .post('/api/auth/forgot-password')
+        .send({ email: localEmail });
+      assert.equal(forgotRes.status, 200);
+      assert.ok(forgotRes.body.data?.resetToken);
+      assert.ok(forgotRes.body.data?.resetUrl?.includes(forgotRes.body.data.resetToken));
+
+      // Invalid reset token fails with 400
+      const badReset = await request(app)
+        .post('/api/auth/reset-password')
+        .send({ token: '0'.repeat(64), password: 'NewPassword!2026' });
+      assert.equal(badReset.status, 400);
+
+      // Valid reset token updates password & allows login with rememberMe: false
+      const resetOk = await request(app)
+        .post('/api/auth/reset-password')
+        .send({ token: forgotRes.body.data.resetToken, password: 'NewPassword!2026' });
+      assert.equal(resetOk.status, 200);
+      assert.ok(resetOk.body.data.token);
+
+      const newLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: localEmail, password: 'NewPassword!2026', rememberMe: false });
+      assert.equal(newLogin.status, 200);
+      assert.ok(newLogin.headers['set-cookie']?.some((c) => c.includes('greenroots_token=')));
+    } finally {
+      _setGoogleTokenVerifierForTests(null);
+      delete process.env.GOOGLE_CLIENT_ID;
+    }
+  });
 });

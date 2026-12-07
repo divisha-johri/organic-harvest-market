@@ -4,6 +4,7 @@ import api, {
   clearStoredAuth,
   deleteSavedAddress,
   isServerUnreachableError,
+  resetPasswordWithToken,
   setDefaultSavedAddress,
   setStoredToken,
   updateSavedAddress,
@@ -67,6 +68,20 @@ export function AuthProvider({ children }) {
     return data.data.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const { data } = await api.post('/auth/google', { credential });
+    setStoredToken(data.data.token);
+    setUser(data.data.user);
+    return data.data.user;
+  }, []);
+
+  const completePasswordReset = useCallback(async (payload) => {
+    const data = await resetPasswordWithToken(payload);
+    setStoredToken(data.token);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -117,6 +132,8 @@ export function AuthProvider({ children }) {
       isAdmin: user?.role === 'admin',
       login,
       register,
+      loginWithGoogle,
+      completePasswordReset,
       logout,
       updateProfile,
       addAddress,
@@ -130,6 +147,8 @@ export function AuthProvider({ children }) {
       loading,
       login,
       register,
+      loginWithGoogle,
+      completePasswordReset,
       logout,
       updateProfile,
       addAddress,

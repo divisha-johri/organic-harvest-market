@@ -95,6 +95,7 @@ The catch-all `/(.*) -> /index.html` rewrite prevents 404s when reloading client
 | `RAZORPAY_KEY_ID` | Optional | `rzp_test_<key_id>` | Razorpay Test/Live Key ID; omit to disable online payment gracefully |
 | `RAZORPAY_KEY_SECRET` | Optional | `<razorpay_key_secret>` | Server-only Razorpay Key Secret for order creation & HMAC signature verification |
 | `RAZORPAY_WEBHOOK_SECRET` | Optional | `<razorpay_webhook_secret>` | Secret for verifying `POST /api/payments/webhook` signatures |
+| `GOOGLE_CLIENT_ID` | Optional | `<client-id>.apps.googleusercontent.com` | Google OAuth 2.0 Web Client ID for verifying `POST /api/auth/google` ID tokens |
 | `SEED_ADMIN_EMAIL` | Optional | `admin@greenroots.farm` | Admin account email used only if running `npm run seed` |
 | `SEED_ADMIN_PASSWORD` | Optional | `<strong_admin_password>` | Admin account password used only if running `npm run seed` |
 | `SEED_CUSTOMER_EMAIL` | Optional | `clara@example.com` | Sample customer email used only if running `npm run seed` |
@@ -105,6 +106,7 @@ The catch-all `/(.*) -> /index.html` rewrite prevents 404s when reloading client
 | Variable | Required | Default / Example Placeholder | Purpose |
 |---|---|---|---|
 | `VITE_API_URL` | Optional | `/api` or `https://<your-render-service>.onrender.com/api` | API base URL; leave `/api` (or unset) when proxying through `client/vercel.json` |
+| `VITE_GOOGLE_CLIENT_ID` | Optional | `<client-id>.apps.googleusercontent.com` | Google OAuth 2.0 Web Client ID; renders **Continue with Google** on Login and Register when set |
 
 *(Do not set `VITE_DEMO_*` variables in production; they are only read when `import.meta.env.DEV` is true.)*
 

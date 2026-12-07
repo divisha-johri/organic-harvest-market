@@ -6,12 +6,13 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
 import Button from '../components/Button';
+import { GoogleAuthSection } from './LoginPage';
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
+  'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/70 dark:focus:ring-night-accent/40';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -33,22 +34,38 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const finishRegisterSuccess = (user) => {
+    const firstName = (user?.name || 'Friend').split(' ')[0];
+    if (pendingCartItem?.product) {
+      const qty = pendingCartItem.quantity || 1;
+      addToCart(pendingCartItem.product, qty, user.id || user._id);
+      showToast(
+        `Welcome to GreenRoots, ${firstName}! Added ${pendingCartItem.product.name} to your basket.`
+      );
+    } else {
+      showToast(`Welcome to GreenRoots, ${firstName}!`);
+    }
+    navigate(redirectTo, { replace: true });
+  };
+
+  const handleGoogleRegister = async (credential) => {
+    setSubmitting(true);
+    try {
+      const user = await loginWithGoogle(credential);
+      finishRegisterSuccess(user);
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Google Sign-In failed. Please try again.'), 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     try {
       const user = await register(form);
-      const firstName = user.name.split(' ')[0];
-      if (pendingCartItem?.product) {
-        const qty = pendingCartItem.quantity || 1;
-        addToCart(pendingCartItem.product, qty, user.id || user._id);
-        showToast(
-          `Welcome to GreenRoots, ${firstName}! Added ${pendingCartItem.product.name} to your basket.`
-        );
-      } else {
-        showToast(`Welcome to GreenRoots, ${firstName}!`);
-      }
-      navigate(redirectTo, { replace: true });
+      finishRegisterSuccess(user);
     } catch (err) {
       showToast(getApiErrorMessage(err), 'error');
     } finally {
@@ -58,18 +75,25 @@ export default function RegisterPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-14">
-      <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-8 shadow-sm">
-        <div className="text-center mb-6">
+      <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-8 shadow-sm space-y-6">
+        <div className="text-center">
           <div className="w-12 h-12 rounded-full bg-forest text-cream dark:bg-night-elevated dark:border dark:border-night-border flex items-center justify-center mx-auto mb-3">
             <Sprout className="w-6 h-6 text-sage dark:text-night-accent" />
           </div>
           <h1 className="font-serif text-2xl font-bold text-forest dark:text-night-text">
             Join GreenRoots
           </h1>
-          <p className="text-sm text-bark/65 dark:text-night-muted mt-1">
+          <p className="text-sm text-bark/75 dark:text-night-muted mt-1">
             Fresh organic harvests straight from local farms
           </p>
         </div>
+
+        <GoogleAuthSection
+          disabled={submitting}
+          text="signup_with"
+          onCredential={handleGoogleRegister}
+          onError={() => showToast('Google Sign-Up was cancelled or failed.', 'error')}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
