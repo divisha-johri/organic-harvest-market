@@ -39,7 +39,12 @@ const orderItemSchema = new mongoose.Schema(
 const shippingAddressSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
-    street: { type: String, required: true, trim: true },
+    street: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: [8, 'Street / delivery address must be at least 8 characters'],
+    },
     landmark: { type: String, trim: true, default: '' },
     locality: { type: String, trim: true, default: '' },
     city: { type: String, required: true, trim: true },
@@ -79,6 +84,10 @@ const shippingAddressSchema = new mongoose.Schema(
       type: String,
       enum: ADDRESS_TYPES,
       default: 'Home',
+    },
+    coordinates: {
+      lat: { type: Number, min: -90, max: 90 },
+      lng: { type: Number, min: -180, max: 180 },
     },
   },
   { _id: false }

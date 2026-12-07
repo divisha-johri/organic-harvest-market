@@ -15,6 +15,7 @@ import {
 import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Modal from '../components/Modal';
+import AddressAutocomplete, { composeVerifiedStreet } from '../components/AddressAutocomplete';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
@@ -31,6 +32,7 @@ const EMPTY_ADDRESS = {
   country: 'India',
   addressType: 'Home',
   isDefault: false,
+  coordinates: undefined,
 };
 
 export default function ProfilePage() {
@@ -47,6 +49,10 @@ export default function ProfilePage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState(null);
   const [addrForm, setAddrForm] = useState(EMPTY_ADDRESS);
+  const [flatNo, setFlatNo] = useState('');
+  const [streetArea, setStreetArea] = useState('');
+  const [isAddressVerified, setIsAddressVerified] = useState(false);
+  const [showAddressVerifyError, setShowAddressVerifyError] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
 
   const [pincodeInfo, setPincodeInfo] = useState(null);
@@ -142,6 +148,10 @@ export default function ProfilePage() {
     setEditingAddressId(null);
     setPincodeInfo(null);
     setPincodeError('');
+    setFlatNo('');
+    setStreetArea('');
+    setIsAddressVerified(false);
+    setShowAddressVerifyError(false);
     setAddrForm({
       ...EMPTY_ADDRESS,
       fullName: user?.name || '',
@@ -155,6 +165,10 @@ export default function ProfilePage() {
     setEditingAddressId(addr._id);
     setPincodeInfo(null);
     setPincodeError('');
+    setFlatNo('');
+    setStreetArea(addr.street || '');
+    setIsAddressVerified(Boolean(addr.street && addr.street.trim().length >= 8));
+    setShowAddressVerifyError(false);
     setAddrForm({
       fullName: addr.fullName || '',
       phone: sanitizeIndianPhoneInput(addr.phone || ''),
@@ -167,12 +181,23 @@ export default function ProfilePage() {
       country: 'India',
       addressType: addr.addressType || 'Home',
       isDefault: Boolean(addr.isDefault),
+      coordinates: addr.coordinates || undefined,
     });
     setModalOpen(true);
   };
 
   const handleAddressSave = async (e) => {
     e.preventDefault();
+    if (!isAddressVerified) {
+      setShowAddressVerifyError(true);
+      showToast('Please select a verified area/street from the dropdown', 'error');
+      return;
+    }
+    const finalStreet = composeVerifiedStreet(flatNo, streetArea).trim();
+    if (finalStreet.length < 8) {
+      showToast('Street / delivery address must be at least 8 characters.', 'error');
+      return;
+    }
     if (!INDIA_PHONE_REGEX.test(addrForm.phone)) {
       showToast('Enter a valid 10-digit Indian mobile number starting with 6-9.', 'error');
       return;
@@ -191,7 +216,12 @@ export default function ProfilePage() {
 
     setSavingAddr(true);
     try {
-      const payload = { ...addrForm, country: 'India' };
+      const payload = {
+        ...addrForm,
+        street: finalStreet,
+        country: 'India',
+        ...(addrForm.coordinates ? { coordinates: addrForm.coordinates } : {}),
+      };
       if (editingAddressId) {
         await updateAddress(editingAddressId, payload);
         showToast('Delivery address updated');
@@ -444,19 +474,42 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
-              House / Flat / Street
-            </label>
-            <input
-              required
-              minLength={3}
-              value={addrForm.street}
-              onChange={(e) => setAddrForm((f) => ({ ...f, street: e.target.value }))}
-              placeholder="Flat 402, Lotus Enclave, MI Road"
-              className={INPUT_CLASS}
-            />
-          </div>
+          <AddressAutocomplete
+            flatNo={flatNo}
+            onFlatNoChange={(val) => {
+              setFlatNo(val);
+              setAddrForm((f) => ({ ...f, street: composeVerifiedStreet(val, streetArea) }));
+            }}
+            streetArea={streetArea}
+            onStreetAreaChange={(val) => {
+              setStreetArea(val);
+              setIsAddressVerified(false);
+              setShowAddressVerifyError(false);
+              setAddrForm((f) => ({
+                ...f,
+                street: composeVerifiedStreet(flatNo, val),
+                coordinates: undefined,
+              }));
+            }}
+            isAddressVerified={isAddressVerified}
+            showVerifyError={showAddressVerifyError}
+            onSelectSuggestion={(item) => {
+              const composedStreet = composeVerifiedStreet(flatNo, item.streetArea);
+              setStreetArea(item.streetArea);
+              setIsAddressVerified(true);
+              setShowAddressVerifyError(false);
+              setAddrForm((f) => ({
+                ...f,
+                street: composedStreet,
+                city: item.city || f.city,
+                state: item.state || f.state,
+                pincode: item.pincode || f.pincode,
+                locality: item.locality || f.locality,
+                coordinates: item.coordinates || undefined,
+              }));
+            }}
+            inputClass={INPUT_CLASS}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

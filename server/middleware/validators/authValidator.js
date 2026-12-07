@@ -30,7 +30,11 @@ const indianPincodeSchema = z
 const indianAddressBodySchema = z.object({
   fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100),
   phone: indianPhoneSchema,
-  street: z.string().trim().min(3, 'House / flat / street address is required').max(150),
+  street: z
+    .string()
+    .trim()
+    .min(8, 'Street / delivery address must be at least 8 characters')
+    .max(150),
   landmark: z.string().trim().max(120).optional().default(''),
   locality: z.string().trim().max(120).optional().default(''),
   pincode: indianPincodeSchema,
@@ -41,6 +45,13 @@ const indianAddressBodySchema = z.object({
   }).default('India'),
   addressType: z.enum(ADDRESS_TYPES).optional().default('Home'),
   isDefault: z.boolean().optional().default(false),
+  coordinates: z
+    .object({
+      lat: z.coerce.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude'),
+      lng: z.coerce.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude'),
+    })
+    .nullish()
+    .transform((val) => val || undefined),
 });
 
 const legacyProfileAddressSchema = z.object({

@@ -37,6 +37,7 @@ import {
 } from '../utils/indiaData';
 import EmptyState from '../components/EmptyState';
 import { AnimatedCurrency, CheckoutStepper } from '../components/Badge';
+import AddressAutocomplete, { composeVerifiedStreet } from '../components/AddressAutocomplete';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
@@ -80,6 +81,7 @@ function buildAddressForm(source, user) {
       state: source.state || '',
       country: 'India',
       addressType: source.addressType || 'Home',
+      coordinates: source.coordinates || undefined,
     };
   }
   return {
@@ -93,6 +95,7 @@ function buildAddressForm(source, user) {
     state: '',
     country: 'India',
     addressType: 'Home',
+    coordinates: undefined,
   };
 }
 
@@ -121,6 +124,12 @@ export default function CheckoutPage() {
   const [shippingAddress, setShippingAddress] = useState(() =>
     buildAddressForm(defaultSaved, user)
   );
+  const [flatNo, setFlatNo] = useState('');
+  const [streetArea, setStreetArea] = useState(() => defaultSaved?.street || '');
+  const [isAddressVerified, setIsAddressVerified] = useState(() =>
+    Boolean(defaultSaved?.street && defaultSaved.street.trim().length >= 8)
+  );
+  const [showAddressVerifyError, setShowAddressVerifyError] = useState(false);
   const [saveNewAddress, setSaveNewAddress] = useState(false);
   const [pincodeInfo, setPincodeInfo] = useState(null);
   const [pincodeLoading, setPincodeLoading] = useState(false);
@@ -323,12 +332,20 @@ export default function CheckoutPage() {
 
   const handleSelectSavedAddress = (addr) => {
     setSelectedAddressId(addr._id);
+    setFlatNo('');
+    setStreetArea(addr.street || '');
+    setIsAddressVerified(Boolean(addr.street && addr.street.trim().length >= 8));
+    setShowAddressVerifyError(false);
     setShippingAddress(buildAddressForm(addr, user));
     setCheckoutError(null);
   };
 
   const handleChooseNewAddress = () => {
     setSelectedAddressId('new');
+    setFlatNo('');
+    setStreetArea('');
+    setIsAddressVerified(false);
+    setShowAddressVerifyError(false);
     setShippingAddress(buildAddressForm(null, user));
     setPincodeInfo(null);
     setPincodeError('');
@@ -360,6 +377,22 @@ export default function CheckoutPage() {
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
     setCheckoutError(null);
+
+    if (!isAddressVerified) {
+      const msg = 'Please select a verified area/street from the dropdown';
+      setShowAddressVerifyError(true);
+      setCheckoutError({ message: msg, items: [] });
+      showToast(msg, 'error');
+      return;
+    }
+
+    const finalStreet = composeVerifiedStreet(flatNo, streetArea).trim();
+    if (finalStreet.length < 8) {
+      const msg = 'Street / delivery address must be at least 8 characters. Include your Flat / House No. or full street name.';
+      setCheckoutError({ message: msg, items: [] });
+      showToast(msg, 'error');
+      return;
+    }
 
     if (!INDIA_PHONE_REGEX.test(shippingAddress.phone)) {
       const msg = 'Enter a valid 10-digit Indian mobile number starting with 6-9.';
@@ -410,8 +443,10 @@ export default function CheckoutPage() {
 
       const normalizedAddress = {
         ...shippingAddress,
+        street: finalStreet,
         postalCode: shippingAddress.pincode,
         country: 'India',
+        ...(shippingAddress.coordinates ? { coordinates: shippingAddress.coordinates } : {}),
       };
 
       const payload = {
@@ -706,19 +741,42 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
-                  House / Flat / Street
-                </label>
-                <input
-                  required
-                  minLength={3}
-                  value={shippingAddress.street}
-                  onChange={(e) => handleField('street', e.target.value)}
-                  placeholder="Flat 402, Lotus Enclave, MI Road"
-                  className={INPUT_CLASS}
-                />
-              </div>
+              <AddressAutocomplete
+                flatNo={flatNo}
+                onFlatNoChange={(val) => {
+                  setFlatNo(val);
+                  handleField('street', composeVerifiedStreet(val, streetArea));
+                }}
+                streetArea={streetArea}
+                onStreetAreaChange={(val) => {
+                  setStreetArea(val);
+                  setIsAddressVerified(false);
+                  setShowAddressVerifyError(false);
+                  setShippingAddress((prev) => ({
+                    ...prev,
+                    street: composeVerifiedStreet(flatNo, val),
+                    coordinates: undefined,
+                  }));
+                }}
+                isAddressVerified={isAddressVerified}
+                showVerifyError={showAddressVerifyError}
+                onSelectSuggestion={(item) => {
+                  const composedStreet = composeVerifiedStreet(flatNo, item.streetArea);
+                  setStreetArea(item.streetArea);
+                  setIsAddressVerified(true);
+                  setShowAddressVerifyError(false);
+                  setShippingAddress((prev) => ({
+                    ...prev,
+                    street: composedStreet,
+                    city: item.city || prev.city,
+                    state: item.state || prev.state,
+                    pincode: item.pincode || prev.pincode,
+                    locality: item.locality || prev.locality,
+                    coordinates: item.coordinates || undefined,
+                  }));
+                }}
+                inputClass={INPUT_CLASS}
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">

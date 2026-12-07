@@ -35,9 +35,9 @@ const savedIndianAddressSchema = new mongoose.Schema(
     },
     street: {
       type: String,
-      required: [true, 'House / flat / street address is required'],
+      required: [true, 'Street / delivery address is required'],
       trim: true,
-      minlength: [3, 'House / flat / street address must be at least 3 characters'],
+      minlength: [8, 'Street / delivery address must be at least 8 characters'],
       maxlength: [150, 'Address cannot exceed 150 characters'],
     },
     landmark: {
@@ -92,6 +92,10 @@ const savedIndianAddressSchema = new mongoose.Schema(
     isDefault: {
       type: Boolean,
       default: false,
+    },
+    coordinates: {
+      lat: { type: Number, min: -90, max: 90 },
+      lng: { type: Number, min: -180, max: 180 },
     },
   },
   { _id: true }

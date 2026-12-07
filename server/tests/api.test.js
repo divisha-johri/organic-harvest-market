@@ -898,6 +898,36 @@ describe('GreenRoots REST API Integration Tests', () => {
       });
     assert.equal(badPhone.status, 400);
 
+    // Reject too-short / unverified fake street address (< 8 chars)
+    const shortStreet = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: { ...baseAddr, street: 'Fake St' },
+        paymentMethod: 'COD',
+      });
+    assert.equal(shortStreet.status, 400);
+
+    // Accept and persist optional coordinates from verified dropdown selection
+    const coordOrder = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: {
+          ...baseAddr,
+          coordinates: { lat: 26.9124, lng: 75.7873 },
+        },
+        paymentMethod: 'COD',
+      });
+    assert.equal(coordOrder.status, 201);
+    assert.equal(coordOrder.body.data.order.shippingAddress.coordinates.lat, 26.9124);
+    assert.equal(coordOrder.body.data.order.shippingAddress.coordinates.lng, 75.7873);
+    await request(app)
+      .patch(`/api/orders/${coordOrder.body.data.order._id}/cancel`)
+      .set('Authorization', `Bearer ${customerToken}`);
+
     // User saves two Indian addresses, updates, switches default, and deletes one
     const add1 = await request(app)
       .post('/api/auth/addresses')

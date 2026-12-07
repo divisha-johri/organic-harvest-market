@@ -186,3 +186,115 @@ export async function lookupIndianPincode(rawPincode, { signal } = {}) {
     return { ok: false, error: 'Enter a valid Indian pincode' };
   }
 }
+
+/**
+ * Formats deduplicated Photon address parts into a clean street/locality label.
+ */
+function joinUniqueParts(parts) {
+  const seen = new Set();
+  const out = [];
+  for (const part of parts) {
+    const trimmed = String(part || '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out.join(', ');
+}
+
+/**
+ * Searches real Indian street/locality addresses via OpenStreetMap's free Photon geocoder.
+ */
+export async function searchIndianAddresses(rawQuery, { signal } = {}) {
+  const query = String(rawQuery || '').trim();
+  if (query.length < 3) {
+    return { ok: true, suggestions: [] };
+  }
+
+  try {
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+      query
+    )}&limit=6&lat=26.9124&lon=75.7873`;
+    const response = await fetch(url, { method: 'GET', signal });
+    if (!response.ok) {
+      return { ok: false, suggestions: [], error: 'Unable to reach address search service' };
+    }
+
+    const data = await response.json();
+    const features = Array.isArray(data?.features) ? data.features : [];
+
+    const suggestions = features
+      .filter((feat) => {
+        const props = feat?.properties || {};
+        const cc = String(props.countrycode || '').toUpperCase();
+        const countryName = String(props.country || '').toLowerCase();
+        return cc === 'IN' || countryName === 'india';
+      })
+      .map((feat, idx) => {
+        const props = feat.properties || {};
+        const coords = Array.isArray(feat.geometry?.coordinates)
+          ? feat.geometry.coordinates
+          : [];
+        const lng = Number(coords[0]);
+        const lat = Number(coords[1]);
+        const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+
+        const city = String(
+          props.city || props.town || props.village || props.county || props.state_district || ''
+        ).trim();
+        const state = normalizeIndianState(props.state) || '';
+        const rawPin = String(props.postcode || '').replace(/\D/g, '').slice(0, 6);
+        const pincode = INDIA_PINCODE_REGEX.test(rawPin) ? rawPin : '';
+        const locality = String(props.suburb || props.district || props.locality || '').trim();
+
+        const streetCore = joinUniqueParts([
+          props.housenumber && props.street
+            ? `${props.housenumber} ${props.street}`
+            : props.street,
+          props.name,
+          locality,
+        ]);
+
+        // Ensure formatted street/area satisfies backend min(8) even for short road names
+        const streetArea =
+          streetCore.length >= 8
+            ? streetCore
+            : joinUniqueParts([streetCore, city, state]);
+
+        const primaryLabel =
+          joinUniqueParts([
+            props.housenumber && props.street
+              ? `${props.housenumber} ${props.street}`
+              : props.street || props.name,
+            locality,
+          ]) ||
+          streetArea ||
+          city ||
+          'Verified Location';
+
+        const secondaryLabel = joinUniqueParts([city, state, pincode]);
+
+        return {
+          id: `${props.osm_type || 'osm'}-${props.osm_id || idx}-${idx}`,
+          streetArea,
+          primaryLabel,
+          secondaryLabel,
+          locality,
+          city,
+          state,
+          pincode,
+          coordinates: hasCoords ? { lat, lng } : undefined,
+        };
+      })
+      .filter((item) => item.streetArea.length >= 3);
+
+    return { ok: true, suggestions };
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      return { ok: false, aborted: true, suggestions: [] };
+    }
+    return { ok: false, suggestions: [], error: 'Address search unavailable' };
+  }
+}

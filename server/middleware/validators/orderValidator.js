@@ -19,7 +19,11 @@ const shippingAddressSchema = z
       .string()
       .trim()
       .regex(INDIA_PHONE_REGEX, 'Enter a valid 10-digit Indian mobile number starting with 6-9'),
-    street: z.string().trim().min(3, 'House / flat / street address is required').max(150),
+    street: z
+      .string()
+      .trim()
+      .min(8, 'Street / delivery address must be at least 8 characters')
+      .max(150),
     landmark: z.string().trim().max(120).optional().default(''),
     locality: z.string().trim().max(120).optional().default(''),
     pincode: z
@@ -42,6 +46,13 @@ const shippingAddressSchema = z
       })
       .default('India'),
     addressType: z.enum(ADDRESS_TYPES).optional().default('Home'),
+    coordinates: z
+      .object({
+        lat: z.coerce.number().min(-90, 'Invalid latitude').max(90, 'Invalid latitude'),
+        lng: z.coerce.number().min(-180, 'Invalid longitude').max(180, 'Invalid longitude'),
+      })
+      .nullish()
+      .transform((val) => val || undefined),
   })
   .superRefine((addr, ctx) => {
     if (!addr.pincode) {
