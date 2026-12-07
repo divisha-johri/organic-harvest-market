@@ -1137,6 +1137,24 @@ export default function CheckoutPage() {
                 ? 'Placing Harvest Order...'
                 : 'Place Harvest Order'}
           </button>
+
+          <p className="text-[11px] text-center text-bark/75 dark:text-night-muted leading-relaxed">
+            By placing this order, you agree to our{' '}
+            <Link
+              to="/terms"
+              className="font-semibold underline text-forest hover:text-terracotta dark:text-night-accent dark:hover:text-turmeric transition"
+            >
+              Terms &amp; Conditions
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/refund-policy"
+              className="font-semibold underline text-forest hover:text-terracotta dark:text-night-accent dark:hover:text-turmeric transition"
+            >
+              Refund Policy
+            </Link>
+            .
+          </p>
         </div>
       </form>
     </div>

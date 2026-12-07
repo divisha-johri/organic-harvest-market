@@ -6,8 +6,8 @@ import { formatCurrency } from '../utils/formatters';
 export default function Footer() {
   return (
     <footer className="bg-forest-dark dark:bg-night-surface border-t border-forest-light/20 dark:border-night-border text-cream/90 dark:text-night-text mt-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
-        <div className="md:col-span-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
+        <div className="sm:col-span-2">
           <Link to="/" className="inline-flex items-center gap-3 mb-4 group">
             <img
               src={leafMark}
@@ -56,6 +56,16 @@ export default function Footer() {
             <li><Link to="/farms" className="hover:text-white transition">Partner Farms</Link></li>
             <li><Link to="/orders" className="hover:text-white transition">Track Your Harvest</Link></li>
             <li><Link to="/register" className="hover:text-white transition">Create Account</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="font-serif text-base font-semibold text-white mb-3">Policies</h2>
+          <ul className="space-y-2 text-sm text-cream/75 dark:text-night-muted">
+            <li><Link to="/terms" className="hover:text-white transition">Terms &amp; Conditions</Link></li>
+            <li><Link to="/privacy" className="hover:text-white transition">Privacy Policy</Link></li>
+            <li><Link to="/refund-policy" className="hover:text-white transition">Refund &amp; Cancellation Policy</Link></li>
+            <li><Link to="/shipping-policy" className="hover:text-white transition">Shipping Policy</Link></li>
           </ul>
         </div>
       </div>

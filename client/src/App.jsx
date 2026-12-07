@@ -20,6 +20,7 @@ import ProfilePage from './pages/ProfilePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import PolicyPage from './pages/PolicyPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
@@ -118,6 +119,10 @@ function AnimatedRoutes() {
                       </AdminRoute>
                     }
                   />
+                  <Route path="/terms" element={<PolicyPage policyKey="terms" />} />
+                  <Route path="/privacy" element={<PolicyPage policyKey="privacy" />} />
+                  <Route path="/refund-policy" element={<PolicyPage policyKey="refund" />} />
+                  <Route path="/shipping-policy" element={<PolicyPage policyKey="shipping" />} />
                   <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </div>
