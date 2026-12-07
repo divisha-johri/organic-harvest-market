@@ -122,6 +122,10 @@ describe('GreenRoots REST API Integration Tests', () => {
     assert.equal(prodRes.body.data.products.length, 1);
     assert.match(prodRes.body.data.products[0].name, /Kale/);
     seededProductId = prodRes.body.data.products[0]._id;
+
+    const fastFoodRes = await request(app).get('/api/products?category=Fast%20Food');
+    assert.equal(fastFoodRes.status, 200);
+    assert.equal(fastFoodRes.body.data.products.length, 6);
   });
 
   it('Admin product CRUD enforces role-based access control', async () => {
@@ -337,7 +341,7 @@ describe('GreenRoots REST API Integration Tests', () => {
     assert.equal(data.ordersByStatus.pending, 1);
     assert.equal(data.ordersByStatus.cancelled, 1);
     assert.ok(data.totalCustomers >= 2);
-    assert.equal(data.totalProducts, 12);
+    assert.equal(data.totalProducts, 18);
     assert.ok(Array.isArray(data.lowStockProducts));
     assert.equal(data.revenueLast7Days.length, 7);
     assert.ok(data.topProducts.length >= 1);

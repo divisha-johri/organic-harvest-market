@@ -62,6 +62,13 @@ const CATEGORIES = [
     iconColor: 'text-harvest dark:text-amber-300',
     path: 'M12 3v18M8 7l4 3 4-3M7.5 12l4.5 3 4.5-3M8.5 17l3.5 2.5 3.5-2.5',
   },
+  {
+    name: 'Fast Food',
+    desc: 'Artisanal burgers, wraps & farm bowls',
+    bgClass: 'bg-terracotta-light/85 dark:bg-turmeric/15',
+    iconColor: 'text-terracotta dark:text-turmeric',
+    path: 'M4 11c0-4 3.6-7 8-7s8 3 8 7H4zm0 4h16M5 18h14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18zm7-14c1.2-1.8 3-2.5 4.5-2',
+  },
 ];
 
 const MARQUEE_ITEMS = [
@@ -860,7 +867,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {CATEGORIES.map((cat) => (
             <Link
               key={cat.name}

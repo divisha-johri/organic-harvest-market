@@ -18,7 +18,7 @@ import Modal from '../components/Modal';
 import Badge from '../components/Badge';
 import Rating from '../components/Rating';
 
-const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey'];
+const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey', 'Fast Food'];
 const SEASONS = ['All', 'Spring', 'Summer', 'Autumn', 'Winter', 'Year-Round'];
 const SORT_LABELS = {
   price_asc: 'Price: Low to High',

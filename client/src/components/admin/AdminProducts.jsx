@@ -7,7 +7,7 @@ import Badge from '../Badge';
 import Button from '../Button';
 import Modal from '../Modal';
 
-const CATEGORIES = ['Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey'];
+const CATEGORIES = ['Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey', 'Fast Food'];
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter', 'Year-Round'];
 
 const EMPTY_PRODUCT = {
