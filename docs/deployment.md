@@ -60,7 +60,7 @@ Create a new **Project** on [Vercel](https://vercel.com) importing the same repo
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://greenroots-api.onrender.com/api/:path*"
+      "destination": "https://organic-harvest-market.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
@@ -71,7 +71,7 @@ Create a new **Project** on [Vercel](https://vercel.com) importing the same repo
 ```
 
 Choose either connection pattern:
-- **Option A — Same-Site Proxy via `vercel.json` (Recommended):** Leave `VITE_API_URL` unset (or set to `/api`) in Vercel and replace `https://greenroots-api.onrender.com` in `client/vercel.json` with your actual Render service URL. All `/api/*` requests stay first-party on your Vercel domain so cookies remain same-site.
+- **Option A — Same-Site Proxy via `vercel.json` (Recommended):** Leave `VITE_API_URL` unset (or set to `/api`) in Vercel and verify `https://organic-harvest-market.onrender.com` in `client/vercel.json` matches your actual Render service URL. All `/api/*` requests stay first-party on your Vercel domain so cookies remain same-site.
 - **Option B — Direct Cross-Origin API Calls:** Set `VITE_API_URL=https://<your-render-service>.onrender.com/api` in Vercel's Environment Variables and add your Vercel domain(s) to `CLIENT_URL` on Render (`withCredentials: true` + `sameSite: 'none'`).
 
 The catch-all `/(.*) -> /index.html` rewrite prevents 404s when reloading client routes such as `/shop`, `/orders/:id`, `/terms`, `/privacy`, `/refund-policy`, `/shipping-policy`, or `/admin`.
