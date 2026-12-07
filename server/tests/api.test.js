@@ -161,14 +161,33 @@ describe('GreenRoots REST API Integration Tests', () => {
     const updated = await request(app)
       .put(`/api/products/${createdId}`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ stock: 25 });
+      .send({ stock: 25, category: 'Fast Food' });
     assert.equal(updated.status, 200);
     assert.equal(updated.body.data.product.stock, 25);
+    assert.equal(updated.body.data.product.category, 'Fast Food');
 
     const deleted = await request(app)
       .delete(`/api/products/${createdId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     assert.equal(deleted.status, 200);
+
+    const createdFastFood = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Organic Herb Focaccia Melt',
+        description: 'Warm sourdough focaccia pressed with heirloom tomatoes and basil.',
+        category: 'Fast Food',
+        price: 179,
+        unit: 'melt',
+        stock: 12,
+        farm: seededFarmId,
+      });
+    assert.equal(createdFastFood.status, 201);
+    assert.equal(createdFastFood.body.data.product.category, 'Fast Food');
+    await request(app)
+      .delete(`/api/products/${createdFastFood.body.data.product._id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
   });
 
   it('Order placement calculates totals, decrements stock, enforces ownership, and restores on cancel', async () => {

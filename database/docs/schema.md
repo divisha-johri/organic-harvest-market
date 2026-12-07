@@ -45,7 +45,7 @@ erDiagram
     string name
     string slug UK
     string description
-    string category "Vegetables | Fruits | Herbs | Dairy & Eggs | Grains & Honey"
+    string category "Vegetables | Fruits | Herbs | Dairy & Eggs | Grains & Honey | Fast Food"
     number price
     string unit
     number stock
