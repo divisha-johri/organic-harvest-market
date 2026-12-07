@@ -8,6 +8,9 @@ server/node_modules/
 client/.env
 server/.env
 .env.local
+.env.*.local
+client/.env.local
+server/.env.local
 
 # Build outputs
 client/dist/

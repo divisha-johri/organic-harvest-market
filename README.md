@@ -16,6 +16,14 @@ GreenRoots is a full-stack farm-to-table e-commerce platform where customers bro
 
 ---
 
+## Live Links
+
+- **Frontend (Vercel):** `https://<your-vercel-domain>.vercel.app` *(replace after deploying `client/`)*
+- **Backend API (Render):** `https://<your-render-service>.onrender.com` *(replace after deploying `server/`)*
+- **API Health Check:** `https://<your-render-service>.onrender.com/api/health`
+
+---
+
 ## Demo Video
 
 - [Watch GreenRoots Demo Video](https://drive.google.com/file/d/1hbL8PAoy--gJ_-mzplDUNQpYI_irhO0A/view?usp=sharing)
@@ -169,7 +177,7 @@ Copy the example files and fill in your values:
 | `MONGODB_URI` | Prod: Yes | MongoDB Atlas or local URI (empty triggers ephemeral in-memory DB) | `mongodb+srv://<username>:<password>@<cluster-host>/greenroots?retryWrites=true&w=majority` |
 | `JWT_SECRET` | Yes | Secret key used to sign/verify JWTs | `replace_with_a_long_random_secret_string` |
 | `JWT_EXPIRES_IN` | No | JWT expiration duration | `7d` |
-| `CLIENT_URL` | No | Allowed CORS frontend origin | `http://localhost:5173` |
+| `CLIENT_URL` | Prod: Yes | Comma-separated CORS allow-list of allowed frontend origins | `http://localhost:5173` |
 | `RAZORPAY_KEY_ID` | No | Razorpay Test Key ID (leave empty to disable online payments gracefully) | `rzp_test_replace_with_key_id` |
 | `RAZORPAY_KEY_SECRET` | No | Razorpay Test Key Secret (server-only, never exposed to client) | `replace_with_razorpay_key_secret` |
 | `RAZORPAY_WEBHOOK_SECRET` | No | Secret configured on Razorpay dashboard webhook for HMAC verification | `replace_with_razorpay_webhook_secret` |
@@ -228,7 +236,7 @@ npm run build:client
 ## Security
 
 - **Password Hashing:** User passwords are salted and hashed with `bcryptjs` (`12` rounds) in `User.js` `pre('save')` hook and excluded from queries by default (`select: false`).
-- **Authentication & Session Handling:** JWTs are issued in both `httpOnly` cookies (`greenroots_token`, `sameSite: 'strict'` and `secure: true` in production) and Bearer tokens. Client Axios interceptors clear tokens and reset auth state automatically on `401` responses.
+- **Authentication & Session Handling:** JWTs are issued in both `httpOnly` cookies (`greenroots_token`, `sameSite: 'none'` and `secure: true` in production behind `trust proxy: 1`; `sameSite: 'lax'` in development) and Bearer tokens. Client Axios interceptors clear tokens and reset auth state automatically on `401` responses.
 - **Role-Based & Ownership Authorization:** Public registration always assigns `role: 'customer'`. Admin routes enforce `protect` + `authorize('admin')` on the backend and `AdminRoute` on the frontend; orders and reviews verify resource ownership or admin role.
 - **Input Validation & Error Responses:** Every request body, query, and route parameter is validated against Zod schemas (`validateMiddleware.js`), with standardized `{ success, message, data }` error envelopes via `errorMiddleware.js`.
 - **Transport & Concurrency Safeguards:** Configured `helmet` security headers, origin-restricted `cors` (`CLIENT_URL`), `1mb` JSON payload limit, `15s` request timeouts, atomic inventory decrements (`stock >= quantity`) preventing negative stock, and `.gitignore` exclusions for all `.env` files.

@@ -53,6 +53,7 @@ process.on('SIGTERM', () => gracefulShutdown('SIGTERM', 0));
 
 async function startServer() {
   try {
+    env.validateRequiredEnv();
     const { isInMemory } = await connectDB();
 
     // Auto-populate sample data when running on the ephemeral in-memory fallback

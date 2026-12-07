@@ -31,6 +31,28 @@ const env = {
   get isRazorpayConfigured() {
     return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
   },
+  validateRequiredEnv() {
+    const missing = [];
+    if (!this.jwtSecret) {
+      missing.push('JWT_SECRET');
+    }
+    if (this.nodeEnv === 'production') {
+      if (!this.mongodbUri) missing.push('MONGODB_URI');
+      if (!String(process.env.CLIENT_URL || '').trim()) missing.push('CLIENT_URL');
+    }
+
+    if (missing.length > 0) {
+      throw new Error(
+        `FATAL: Missing required environment variable(s) for ${this.nodeEnv} mode: ${missing.join(', ')}`
+      );
+    }
+
+    if (!this.isRazorpayConfigured && this.nodeEnv !== 'test') {
+      console.warn(
+        '[Config] RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET not configured; online payment will be disabled (COD active).'
+      );
+    }
+  },
 };
 
 if (!env.jwtSecret) {

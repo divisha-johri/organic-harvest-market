@@ -28,9 +28,18 @@ const DB_READY_STATES = {
 const REQUEST_TIMEOUT_MS = 15000;
 
 const app = express();
+app.set('trust proxy', 1);
+
+const parsedClientOrigins = String(env.clientUrl || '')
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 const ALLOWED_ORIGINS = Array.from(
-  new Set([env.clientUrl, 'http://localhost:5173'].filter(Boolean))
+  new Set([
+    ...parsedClientOrigins,
+    ...(env.nodeEnv !== 'production' ? ['http://localhost:5173'] : []),
+  ])
 );
 
 // Security, compression, and request parsing middleware
@@ -40,7 +49,11 @@ app.use(
   cors({
     origin(origin, callback) {
       // Allow same-origin/CLI tools (no Origin header) and configured frontend origins
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      if (ALLOWED_ORIGINS.includes(normalizedOrigin)) {
         return callback(null, true);
       }
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
