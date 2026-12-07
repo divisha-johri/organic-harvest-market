@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
-import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck, Sprout, UserCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Sprout } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -11,20 +11,10 @@ import Button from '../components/Button';
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/60 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/70 dark:focus:ring-night-accent/40';
 
-const HAS_GOOGLE_CLIENT = Boolean((import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim());
-
-const DEMO_CUSTOMER_CREDS = {
-  email: import.meta.env.VITE_DEMO_CUSTOMER_EMAIL || 'clara@example.com',
-  password: import.meta.env.VITE_DEMO_CUSTOMER_PASSWORD || 'FreshHarvest!2026',
-};
-
-const DEMO_ADMIN_CREDS = {
-  email: import.meta.env.VITE_DEMO_ADMIN_EMAIL || 'admin@greenroots.farm',
-  password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'GreenRootsAdmin!2026',
-};
+const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
 /**
- * Shared Google Sign-In divider & official button rendered when VITE_GOOGLE_CLIENT_ID is set.
+ * Shared "or" divider & official Google Sign-In button rendered below primary auth submit when VITE_GOOGLE_CLIENT_ID is set.
  */
 export function GoogleAuthSection({
   onCredential,
@@ -32,10 +22,18 @@ export function GoogleAuthSection({
   text = 'continue_with',
   disabled = false,
 }) {
-  if (!HAS_GOOGLE_CLIENT) return null;
+  if (!googleClientId) {
+    return null;
+  }
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-3 text-xs text-bark/65 dark:text-night-muted">
+        <span className="h-px flex-1 bg-bark/15 dark:bg-night-border" />
+        <span className="uppercase tracking-wider font-semibold">or</span>
+        <span className="h-px flex-1 bg-bark/15 dark:bg-night-border" />
+      </div>
+
       <div className="flex justify-center">
         <div className={disabled ? 'pointer-events-none opacity-60' : ''}>
           <GoogleLogin
@@ -54,12 +52,6 @@ export function GoogleAuthSection({
             width="320"
           />
         </div>
-      </div>
-
-      <div className="flex items-center gap-3 text-xs text-bark/65 dark:text-night-muted">
-        <span className="h-px flex-1 bg-bark/15 dark:bg-night-border" />
-        <span className="uppercase tracking-wider font-semibold">or with email</span>
-        <span className="h-px flex-1 bg-bark/15 dark:bg-night-border" />
       </div>
     </div>
   );
@@ -206,13 +198,6 @@ export default function LoginPage() {
 
         {view === 'login' && (
           <>
-            <GoogleAuthSection
-              disabled={submitting}
-              text="continue_with"
-              onCredential={handleGoogleSuccess}
-              onError={() => showToast('Google Sign-In was cancelled or failed.', 'error')}
-            />
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-bark/80 dark:text-night-muted mb-1">
@@ -280,32 +265,12 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            {/* Quick Demo Login for portfolio reviewers */}
-            <div className="rounded-2xl bg-linen/80 dark:bg-night-elevated/80 border border-bark/10 dark:border-night-border p-3.5 space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-bark/75 dark:text-night-muted text-center">
-                Quick Demo Login
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => performLogin({ ...DEMO_CUSTOMER_CREDS, rememberMe })}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white dark:bg-night-surface border border-bark/15 dark:border-night-border text-xs font-semibold text-forest dark:text-night-text hover:bg-cream dark:hover:bg-night-border disabled:opacity-50 transition"
-                >
-                  <UserCheck className="w-3.5 h-3.5 text-leaf dark:text-night-accent" aria-hidden="true" />
-                  Demo Customer
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => performLogin({ ...DEMO_ADMIN_CREDS, rememberMe })}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white dark:bg-night-surface border border-bark/15 dark:border-night-border text-xs font-semibold text-forest dark:text-night-text hover:bg-cream dark:hover:bg-night-border disabled:opacity-50 transition"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-turmeric" aria-hidden="true" />
-                  Demo Admin
-                </button>
-              </div>
-            </div>
+            <GoogleAuthSection
+              disabled={submitting}
+              text="continue_with"
+              onCredential={handleGoogleSuccess}
+              onError={() => showToast('Google Sign-In was cancelled or failed.', 'error')}
+            />
 
             <p className="text-center text-sm text-bark/75 dark:text-night-muted">
               New to GreenRoots?{' '}

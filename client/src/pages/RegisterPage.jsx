@@ -88,13 +88,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <GoogleAuthSection
-          disabled={submitting}
-          text="signup_with"
-          onCredential={handleGoogleRegister}
-          onError={() => showToast('Google Sign-Up was cancelled or failed.', 'error')}
-        />
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
@@ -165,6 +158,13 @@ export default function RegisterPage() {
             {submitting ? 'Creating Account...' : 'Create Account'}
           </Button>
         </form>
+
+        <GoogleAuthSection
+          disabled={submitting}
+          text="signup_with"
+          onCredential={handleGoogleRegister}
+          onError={() => showToast('Google Sign-Up was cancelled or failed.', 'error')}
+        />
 
         <p className="text-center text-sm text-bark/70 dark:text-night-muted mt-6">
           Already have an account?{' '}
