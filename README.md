@@ -115,6 +115,9 @@ Copy the example files and fill in your values:
 | `JWT_SECRET` | Yes | Secret key used to sign/verify JWTs | `replace_with_a_long_random_secret_string` |
 | `JWT_EXPIRES_IN` | No | JWT expiration duration | `7d` |
 | `CLIENT_URL` | No | Allowed CORS frontend origin | `http://localhost:5173` |
+| `RAZORPAY_KEY_ID` | No | Razorpay Test Key ID (leave empty to disable online payments gracefully) | `rzp_test_replace_with_key_id` |
+| `RAZORPAY_KEY_SECRET` | No | Razorpay Test Key Secret (server-only, never exposed to client) | `replace_with_razorpay_key_secret` |
+| `RAZORPAY_WEBHOOK_SECRET` | No | Secret configured on Razorpay dashboard webhook for HMAC verification | `replace_with_razorpay_webhook_secret` |
 | `SEED_ADMIN_EMAIL` | No | Admin email created by `npm run seed` | `admin@greenroots.farm` |
 | `SEED_ADMIN_PASSWORD` | No | Admin password created by `npm run seed` | `replace_with_admin_password` |
 | `SEED_CUSTOMER_EMAIL` | No | Customer email created by `npm run seed` | `clara@example.com` |
@@ -133,6 +136,12 @@ Copy the example files and fill in your values:
 ```bash
 npm run install:all
 ```
+
+### 2b. Optional: Enable Razorpay Payments (TEST Mode)
+1. Sign in to the [Razorpay Dashboard](https://dashboard.razorpay.com/) and switch the top toggle to **Test Mode**.
+2. Go to **Settings → API Keys → Generate Test Key**, and copy the **Key Id** (`rzp_test_...`) and **Key Secret**.
+3. Paste `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` into `server/.env` (never commit real secrets). If omitted, checkout disables **Pay Online** gracefully and defaults to **Cash on Delivery**.
+4. *(Optional)* For webhooks (`payment.captured`, `payment.failed`), point a Razorpay Test Webhook at `POST /api/payments/webhook` and set `RAZORPAY_WEBHOOK_SECRET` in `server/.env`.
 
 ### 3. Seed Database (for MongoDB / Atlas)
 ```bash

@@ -15,9 +15,12 @@ import {
   X,
 } from 'lucide-react';
 import api, {
+  createRazorpayPaymentOrder,
   getApiErrorMessage,
   getAvailableCoupons,
+  getPaymentConfig,
   validateCouponCode,
+  verifyRazorpayPayment,
 } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -36,6 +39,32 @@ import EmptyState from '../components/EmptyState';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
+
+const RAZORPAY_SCRIPT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+
+let razorpayScriptPromise = null;
+
+function loadRazorpayScript() {
+  if (typeof window !== 'undefined' && window.Razorpay) {
+    return Promise.resolve(true);
+  }
+  if (razorpayScriptPromise) {
+    return razorpayScriptPromise;
+  }
+
+  razorpayScriptPromise = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_SRC;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      resolve(false);
+    };
+    document.body.appendChild(script);
+  });
+  return razorpayScriptPromise;
+}
 
 function buildAddressForm(source, user) {
   if (source) {
@@ -96,7 +125,8 @@ export default function CheckoutPage() {
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [pincodeError, setPincodeError] = useState('');
 
-  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState(null);
@@ -121,6 +151,25 @@ export default function CheckoutPage() {
       })
       .catch(() => {
         if (active) setAvailableCoupons([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig()
+      .then((cfg) => {
+        if (!active) return;
+        const enabled = Boolean(cfg?.onlinePaymentEnabled);
+        setOnlinePaymentEnabled(enabled);
+        if (enabled) {
+          setPaymentMethod('ONLINE');
+        }
+      })
+      .catch(() => {
+        if (active) setOnlinePaymentEnabled(false);
       });
     return () => {
       active = false;
@@ -355,23 +404,108 @@ export default function CheckoutPage() {
           quantity: i.quantity,
         })),
         shippingAddress: normalizedAddress,
-        paymentMethod,
         ...(appliedCoupon?.code ? { couponCode: appliedCoupon.code } : {}),
         notes,
       };
-      const { data } = await api.post('/orders', payload);
+
+      const saveProfileAddressIfRequested = async () => {
+        if (selectedAddressId === 'new' && saveNewAddress) {
+          try {
+            await addAddress({
+              ...normalizedAddress,
+              isDefault: savedAddresses.length === 0,
+            });
+          } catch {
+            // Order already placed; do not block navigation
+          }
+        }
+      };
+
+      if (paymentMethod === 'ONLINE') {
+        const scriptReady = await loadRazorpayScript();
+        if (!scriptReady || !window.Razorpay) {
+          const msg = 'Payment failed, try again';
+          setCheckoutError({ message: msg, items: [] });
+          showToast(msg, 'error');
+          setSubmitting(false);
+          return;
+        }
+
+        const rzpData = await createRazorpayPaymentOrder(payload);
+        let handled = false;
+
+        const rzp = new window.Razorpay({
+          key: rzpData.keyId,
+          amount: rzpData.amount,
+          currency: rzpData.currency || 'INR',
+          name: 'GreenRoots Organic Market',
+          description: `Order ${rzpData.order.orderNumber}`,
+          order_id: rzpData.razorpayOrderId,
+          prefill: {
+            name: normalizedAddress.fullName || user?.name || '',
+            email: user?.email || '',
+            contact: `+91${normalizedAddress.phone}`,
+          },
+          theme: {
+            color: '#1B4332',
+          },
+          handler: async (rzpResponse) => {
+            handled = true;
+            try {
+              const verifiedOrder = await verifyRazorpayPayment({
+                razorpay_order_id: rzpResponse.razorpay_order_id,
+                razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                razorpay_signature: rzpResponse.razorpay_signature,
+              });
+              await saveProfileAddressIfRequested();
+              clearCart();
+              showToast(`Payment verified! Order ${verifiedOrder.orderNumber} placed.`);
+              navigate(`/order-success/${verifiedOrder._id}`, {
+                state: { order: verifiedOrder },
+              });
+            } catch (verifyErr) {
+              const msg = 'Payment failed, try again';
+              setCheckoutError({
+                message: getApiErrorMessage(verifyErr, msg),
+                items: [],
+              });
+              showToast(msg, 'error');
+              setSubmitting(false);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              if (!handled) {
+                const msg = 'Payment failed, try again';
+                setCheckoutError({ message: msg, items: [] });
+                showToast(msg, 'error');
+                setSubmitting(false);
+              }
+            },
+          },
+        });
+
+        rzp.on('payment.failed', () => {
+          if (!handled) {
+            handled = true;
+            const msg = 'Payment failed, try again';
+            setCheckoutError({ message: msg, items: [] });
+            showToast(msg, 'error');
+            setSubmitting(false);
+          }
+        });
+
+        rzp.open();
+        return;
+      }
+
+      const { data } = await api.post('/orders', {
+        ...payload,
+        paymentMethod: 'COD',
+      });
       const createdOrder = data.data.order;
 
-      if (selectedAddressId === 'new' && saveNewAddress) {
-        try {
-          await addAddress({
-            ...normalizedAddress,
-            isDefault: savedAddresses.length === 0,
-          });
-        } catch {
-          // Order already placed; don't fail redirect if address book save fails
-        }
-      }
+      await saveProfileAddressIfRequested();
 
       clearCart();
       showToast(`Order ${createdOrder.orderNumber} placed!`);
@@ -381,8 +515,11 @@ export default function CheckoutPage() {
       const unavailableItems = err?.response?.data?.data?.unavailableItems || [];
       setCheckoutError({ message, items: unavailableItems });
       showToast(message, 'error');
-    } finally {
       setSubmitting(false);
+    } finally {
+      if (paymentMethod !== 'ONLINE') {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -718,36 +855,53 @@ export default function CheckoutPage() {
               Payment Method
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('card')}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
+              <label
                 className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
-                  paymentMethod === 'card'
-                    ? 'border-forest bg-sage-soft/40 dark:border-night-accent dark:bg-emerald-950/60'
-                    : 'border-bark/15 hover:bg-linen/60 dark:border-night-border dark:hover:bg-night-elevated'
+                  !onlinePaymentEnabled
+                    ? 'opacity-55 cursor-not-allowed border-bark/10 bg-linen/40 dark:border-night-border dark:bg-night-bg/50'
+                    : paymentMethod === 'ONLINE'
+                      ? 'cursor-pointer border-forest bg-sage-soft/40 dark:border-night-accent dark:bg-emerald-950/60'
+                      : 'cursor-pointer border-bark/15 hover:bg-linen/60 dark:border-night-border dark:hover:bg-night-elevated'
                 }`}
               >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="ONLINE"
+                  disabled={!onlinePaymentEnabled}
+                  checked={paymentMethod === 'ONLINE'}
+                  onChange={() => setPaymentMethod('ONLINE')}
+                  className="mt-1 accent-forest dark:accent-night-accent"
+                />
                 <CreditCard className="w-5 h-5 text-forest dark:text-night-accent shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-forest dark:text-night-text">
-                    Pay Now (Card)
+                    Pay Online
                   </p>
                   <p className="text-xs text-bark/65 dark:text-night-muted">
-                    Instant order confirmation
+                    {onlinePaymentEnabled
+                      ? 'Card, UPI, Net Banking, Wallets'
+                      : 'Currently unavailable (configure Razorpay keys)'}
                   </p>
                 </div>
-              </button>
+              </label>
 
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('cod')}
-                className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
-                  paymentMethod === 'cod'
+              <label
+                className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 cursor-pointer ${
+                  paymentMethod === 'COD'
                     ? 'border-forest bg-sage-soft/40 dark:border-night-accent dark:bg-emerald-950/60'
                     : 'border-bark/15 hover:bg-linen/60 dark:border-night-border dark:hover:bg-night-elevated'
                 }`}
               >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="COD"
+                  checked={paymentMethod === 'COD'}
+                  onChange={() => setPaymentMethod('COD')}
+                  className="mt-1 accent-forest dark:accent-night-accent"
+                />
                 <Truck className="w-5 h-5 text-forest dark:text-night-accent shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-forest dark:text-night-text">
@@ -757,7 +911,7 @@ export default function CheckoutPage() {
                     Pay when your crate arrives
                   </p>
                 </div>
-              </button>
+              </label>
             </div>
 
             <div>

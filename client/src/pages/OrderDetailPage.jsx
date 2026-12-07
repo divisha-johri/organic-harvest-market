@@ -12,11 +12,19 @@ import {
 } from 'lucide-react';
 import { cancelOrder, getApiErrorMessage, getOrderById } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatOrderStatus,
+  formatPaymentMethod,
+} from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import Button from '../components/Button';
-import Badge, { ORDER_STATUS_BADGE_VARIANT } from '../components/Badge';
+import Badge, {
+  ORDER_STATUS_BADGE_VARIANT,
+  PAYMENT_STATUS_BADGE_VARIANT,
+} from '../components/Badge';
 
 const TIMELINE_STEPS = [
   { key: 'placed', label: 'Placed', statuses: ['pending', 'confirmed', 'placed'] },
@@ -129,9 +137,10 @@ export default function OrderDetailPage() {
 
           <Badge
             variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
+            withLeaf={false}
             className="capitalize px-3.5 py-1.5"
           >
-            {order.status}
+            {formatOrderStatus(order.status)}
           </Badge>
         </div>
 
@@ -282,14 +291,32 @@ export default function OrderDetailPage() {
               </p>
             </div>
 
-            <div className="border-t border-bark/10 dark:border-night-border pt-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent mb-1">
+            <div className="border-t border-bark/10 dark:border-night-border pt-3 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent">
                 <CreditCard className="w-3.5 h-3.5" /> Payment
               </div>
-              <p className="text-xs text-bark/80 dark:text-night-muted">
-                {order.paymentMethod === 'card' ? 'Card' : 'Cash on Delivery'} ·{' '}
-                <span className="capitalize font-semibold">{order.paymentStatus}</span>
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-bark/80 dark:text-night-muted">
+                <span className="font-semibold text-forest dark:text-night-text">
+                  {formatPaymentMethod(order.paymentMethod)}
+                </span>
+                <Badge
+                  variant={PAYMENT_STATUS_BADGE_VARIANT[order.paymentStatus] || 'neutral'}
+                  withLeaf={false}
+                  className="capitalize"
+                >
+                  {order.paymentStatus}
+                </Badge>
+              </div>
+              {order.razorpayPaymentId && (
+                <p className="text-[11px] font-mono text-bark/65 dark:text-night-muted break-all">
+                  Payment ID: {order.razorpayPaymentId}
+                </p>
+              )}
+              {order.paidAt && (
+                <p className="text-[11px] text-bark/65 dark:text-night-muted">
+                  Paid on {formatDate(order.paidAt)}
+                </p>
+              )}
             </div>
 
             {order.notes && (

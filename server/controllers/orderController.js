@@ -32,13 +32,10 @@ function roundCurrency(value) {
 }
 
 /**
- * @desc    Place a new organic produce order
- * @route   POST /api/orders
- * @access  Private
+ * Resolves cart items, validates live availability/stock, evaluates any coupon,
+ * and computes authoritative server-side totals without mutating inventory.
  */
-const createOrder = asyncHandler(async (req, res, next) => {
-  const { items, shippingAddress, paymentMethod, couponCode, notes } = req.body;
-
+async function resolveOrderItemsAndPricing({ items, couponCode, userId }) {
   // Consolidate duplicate product identifiers (supports _id, id, productId, or slug)
   const requestedByKey = new Map();
   for (const item of items) {
@@ -131,62 +128,90 @@ const createOrder = asyncHandler(async (req, res, next) => {
 
   if (unavailableItems.length > 0) {
     const summary = unavailableItems.map((u) => u.message).join('; ');
-    return next(
-      new AppError(`Unable to place order: ${summary}.`, 400, {
-        unavailableItems,
-      })
-    );
+    throw new AppError(`Unable to place order: ${summary}.`, 400, {
+      unavailableItems,
+    });
   }
 
+  let itemsPrice = 0;
+  const orderItems = resolvedItems.map(({ product, quantity }) => {
+    itemsPrice += product.price * quantity;
+    return {
+      product: product._id,
+      name: product.name,
+      price: product.price,
+      quantity,
+      unit: product.unit,
+      imageUrl: product.imageUrl,
+      farmName: product.farm?.name || 'Partner Farm',
+    };
+  });
+
+  itemsPrice = roundCurrency(itemsPrice);
+
+  let appliedCouponCode = null;
+  let discountAmount = 0;
+  if (couponCode) {
+    const { coupon, discountAmount: computedDiscount } = await evaluateCouponForUser({
+      code: couponCode,
+      orderSubtotal: itemsPrice,
+      userId,
+    });
+    appliedCouponCode = coupon.code;
+    discountAmount = computedDiscount;
+  }
+
+  const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+  const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
+  const totalPrice = roundCurrency(
+    Math.max(0, itemsPrice - discountAmount + shippingPrice + taxPrice)
+  );
+
+  return {
+    orderItems,
+    itemsPrice,
+    couponCode: appliedCouponCode,
+    discountAmount,
+    shippingPrice,
+    taxPrice,
+    totalPrice,
+  };
+}
+
+/**
+ * Atomically decrements product stock and increments coupon usage, rolling back all
+ * mutations if any item or coupon check fails under concurrent traffic.
+ */
+async function commitOrderInventory({ orderItems, couponCode, userId }) {
   const decremented = [];
   let appliedCouponId = null;
 
   try {
-    const orderItems = [];
-    let itemsPrice = 0;
-
-    for (const { product, quantity } of resolvedItems) {
-      // Atomic stock decrement guarded by stock >= quantity against concurrent requests
+    for (const item of orderItems) {
       const updated = await Product.findOneAndUpdate(
-        { _id: product._id, isActive: true, stock: { $gte: quantity } },
-        { $inc: { stock: -quantity } },
+        { _id: item.product, isActive: true, stock: { $gte: item.quantity } },
+        { $inc: { stock: -item.quantity } },
         { new: true }
       );
 
       if (!updated) {
-        const latest = await Product.findById(product._id).select('stock isActive').lean();
+        const latest = await Product.findById(item.product).select('stock isActive').lean();
         const available = latest?.stock ?? 0;
         const message =
           latest && latest.isActive === false
-            ? `"${product.name}" (${product._id}): product is currently inactive.`
-            : `"${product.name}": insufficient stock (requested ${quantity}, available ${available}).`;
+            ? `"${item.name}" (${item.product}): product is currently inactive.`
+            : `"${item.name}": insufficient stock (requested ${item.quantity}, available ${available}).`;
         throw new AppError(message, 409);
       }
 
-      decremented.push({ productId: product._id, quantity });
-
-      itemsPrice += product.price * quantity;
-      orderItems.push({
-        product: product._id,
-        name: product.name,
-        price: product.price,
-        quantity,
-        unit: product.unit,
-        imageUrl: product.imageUrl,
-        farmName: product.farm?.name || 'Partner Farm',
-      });
+      decremented.push({ productId: item.product, quantity: item.quantity });
     }
 
-    itemsPrice = roundCurrency(itemsPrice);
-
-    // Re-validate and recompute any coupon server-side (never trust client discount values)
-    let appliedCouponCode = null;
-    let discountAmount = 0;
     if (couponCode) {
-      const { coupon, discountAmount: computedDiscount } = await evaluateCouponForUser({
+      const { coupon } = await evaluateCouponForUser({
         code: couponCode,
-        orderSubtotal: itemsPrice,
-        userId: req.user._id,
+        orderSubtotal: orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
+        userId,
       });
 
       const usageFilter = { _id: coupon._id, isActive: true };
@@ -202,58 +227,99 @@ const createOrder = asyncHandler(async (req, res, next) => {
       if (!incrementedCoupon) {
         throw new AppError(`Coupon "${coupon.code}" has reached its usage limit.`, 409);
       }
-
       appliedCouponId = incrementedCoupon._id;
-      appliedCouponCode = incrementedCoupon.code;
-      discountAmount = computedDiscount;
     }
-
-    const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-    const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
-    const totalPrice = roundCurrency(
-      Math.max(0, itemsPrice - discountAmount + shippingPrice + taxPrice)
-    );
-
-    const order = await Order.create({
-      orderNumber: generateOrderNumber(),
-      user: req.user._id,
-      items: orderItems,
-      shippingAddress,
-      paymentMethod,
-      paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending',
-      itemsPrice,
-      couponCode: appliedCouponCode,
-      discountAmount,
-      shippingPrice,
-      taxPrice,
-      totalPrice,
-      status: paymentMethod === 'card' ? 'confirmed' : 'pending',
-      notes,
-    });
 
     invalidateCachePrefixes('products:');
-    return sendResponse(res, 201, true, 'Order placed successfully', { order });
-  } catch (err) {
-    // Roll back stock decrements and coupon count if order creation fails
-    const rollbacks = [];
-    if (decremented.length > 0) {
-      rollbacks.push(
-        ...decremented.map(({ productId, quantity }) =>
+    return {
+      rollback: async () => {
+        const ops = decremented.map(({ productId, quantity }) =>
           Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
-        )
-      );
-    }
+        );
+        if (appliedCouponId) {
+          ops.push(
+            Coupon.updateOne(
+              { _id: appliedCouponId, usedCount: { $gte: 1 } },
+              { $inc: { usedCount: -1 } }
+            )
+          );
+        }
+        if (ops.length > 0) {
+          await Promise.all(ops);
+          invalidateCachePrefixes('products:');
+        }
+      },
+    };
+  } catch (err) {
+    const ops = decremented.map(({ productId, quantity }) =>
+      Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
+    );
     if (appliedCouponId) {
-      rollbacks.push(
+      ops.push(
         Coupon.updateOne(
           { _id: appliedCouponId, usedCount: { $gte: 1 } },
           { $inc: { usedCount: -1 } }
         )
       );
     }
-    if (rollbacks.length > 0) {
-      await Promise.all(rollbacks);
+    if (ops.length > 0) {
+      await Promise.all(ops);
     }
+    throw err;
+  }
+}
+
+/**
+ * @desc    Place a new Cash on Delivery organic produce order
+ * @route   POST /api/orders
+ * @access  Private
+ */
+const createOrder = asyncHandler(async (req, res, next) => {
+  const { items, shippingAddress, paymentMethod, couponCode, notes } = req.body;
+
+  if (paymentMethod === 'ONLINE') {
+    return next(
+      new AppError(
+        'Online payments must be initialized and verified through /api/payments.',
+        400
+      )
+    );
+  }
+
+  const pricing = await resolveOrderItemsAndPricing({
+    items,
+    couponCode,
+    userId: req.user._id,
+  });
+
+  const inventoryTx = await commitOrderInventory({
+    orderItems: pricing.orderItems,
+    couponCode: pricing.couponCode,
+    userId: req.user._id,
+  });
+
+  try {
+    const order = await Order.create({
+      orderNumber: generateOrderNumber(),
+      user: req.user._id,
+      items: pricing.orderItems,
+      shippingAddress,
+      paymentMethod: 'COD',
+      paymentStatus: 'pending',
+      itemsPrice: pricing.itemsPrice,
+      couponCode: pricing.couponCode,
+      discountAmount: pricing.discountAmount,
+      shippingPrice: pricing.shippingPrice,
+      taxPrice: pricing.taxPrice,
+      totalPrice: pricing.totalPrice,
+      status: 'pending',
+      stockReduced: true,
+      notes,
+    });
+
+    return sendResponse(res, 201, true, 'Order placed successfully', { order });
+  } catch (err) {
+    await inventoryTx.rollback();
     return next(err);
   }
 });
@@ -353,12 +419,17 @@ const getAllOrders = asyncHandler(async (req, res) => {
   });
 });
 
-const CANCELLABLE_STATUSES = new Set(['pending', 'confirmed', 'placed']);
+const CANCELLABLE_STATUSES = new Set(['awaiting_payment', 'pending', 'confirmed', 'placed']);
 
 /**
- * Restores inventory stock for all items in a cancelled order.
+ * Restores inventory stock and coupon usage for a cancelled order when stock had been reduced.
  */
 async function restoreOrderStock(order) {
+  if (order.stockReduced === false || order.status === 'awaiting_payment') {
+    order.stockReduced = false;
+    return;
+  }
+
   const ops = order.items.map((item) =>
     Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
   );
@@ -371,11 +442,33 @@ async function restoreOrderStock(order) {
     );
   }
   await Promise.all(ops);
+  order.stockReduced = false;
   invalidateCachePrefixes('products:');
 }
 
 /**
- * @desc    Update order fulfillment status (admin)
+ * Automatically cancels online orders that remained in awaiting_payment past their 30-minute window.
+ */
+async function cancelExpiredUnpaidOrders() {
+  const expiredOrders = await Order.find({
+    paymentMethod: 'ONLINE',
+    status: 'awaiting_payment',
+    paymentStatus: 'pending',
+    paymentExpiresAt: { $lte: new Date() },
+  });
+
+  for (const order of expiredOrders) {
+    await restoreOrderStock(order);
+    order.status = 'cancelled';
+    order.paymentStatus = 'failed';
+    await order.save();
+  }
+
+  return expiredOrders.length;
+}
+
+/**
+ * @desc    Update order fulfillment status and/or payment status (admin)
  * @route   PATCH /api/orders/:id/status
  * @access  Private/Admin
  */
@@ -388,21 +481,24 @@ const updateOrderStatus = asyncHandler(async (req, res, next) => {
   const previousStatus = order.status;
   const nextStatus = req.body.status;
 
-  // Restore inventory if an active order is cancelled
-  if (nextStatus === 'cancelled' && previousStatus !== 'cancelled') {
-    await restoreOrderStock(order);
+  if (nextStatus !== undefined) {
+    if (nextStatus === 'cancelled' && previousStatus !== 'cancelled') {
+      await restoreOrderStock(order);
+    }
+    order.status = nextStatus;
   }
 
-  order.status = nextStatus;
-  if (req.body.paymentStatus) {
+  if (req.body.paymentStatus !== undefined) {
     order.paymentStatus = req.body.paymentStatus;
-  } else if (nextStatus === 'delivered' && order.paymentMethod === 'cod') {
-    order.paymentStatus = 'paid';
+    if (req.body.paymentStatus === 'paid' && !order.paidAt) {
+      order.paidAt = new Date();
+    }
   }
 
   await order.save();
+  const populated = await Order.findById(order._id).populate('user', 'name email').lean();
 
-  return sendResponse(res, 200, true, 'Order status updated successfully', { order });
+  return sendResponse(res, 200, true, 'Order updated successfully', { order: populated });
 });
 
 /**
@@ -443,6 +539,11 @@ const cancelOrder = asyncHandler(async (req, res, next) => {
 });
 
 module.exports = {
+  generateOrderNumber,
+  resolveOrderItemsAndPricing,
+  commitOrderInventory,
+  restoreOrderStock,
+  cancelExpiredUnpaidOrders,
   createOrder,
   getMyOrders,
   getOrderById,

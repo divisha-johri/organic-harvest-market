@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
@@ -7,9 +8,32 @@ process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = '';
 process.env.JWT_SECRET = 'test_secret_key_for_greenroots_api_tests_2026';
 
+// Stub Razorpay SDK orders.create for deterministic offline API tests
+let mockRazorpaySeq = 0;
+let lastRazorpayCreateArgs = null;
+const Razorpay = require('razorpay');
+const origAddResources = Razorpay.prototype.addResources;
+Razorpay.prototype.addResources = function mockResources() {
+  origAddResources.call(this);
+  this.orders = {
+    create: async (opts) => {
+      mockRazorpaySeq += 1;
+      lastRazorpayCreateArgs = opts;
+      return {
+        id: `order_test_${mockRazorpaySeq}`,
+        amount: opts.amount,
+        currency: opts.currency || 'INR',
+        receipt: opts.receipt,
+      };
+    },
+  };
+};
+
 const { connectDB, disconnectDB } = require('../config/db');
 const app = require('../app');
+const Order = require('../models/Order');
 const User = require('../models/User');
+const { cancelExpiredUnpaidOrders } = require('../controllers/orderController');
 const { seedDatabase } = require('../../database/seeds/seedData');
 
 let adminToken;
@@ -163,12 +187,14 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
       });
 
     assert.equal(orderRes.status, 201);
     const order = orderRes.body.data.order;
-    assert.equal(order.status, 'confirmed');
+    assert.equal(order.status, 'pending');
+    assert.equal(order.paymentMethod, 'COD');
+    assert.equal(order.paymentStatus, 'pending');
     assert.equal(order.shippingPrice, 5.99);
 
     const afterProd = await request(app).get(`/api/products/${seededProductId}`);
@@ -196,7 +222,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(oversell.status, 400);
     assert.match(oversell.body.message, /insufficient stock/i);
@@ -295,7 +321,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
       });
     assert.equal(orderRes.status, 201);
 
@@ -308,7 +334,7 @@ describe('GreenRoots REST API Integration Tests', () => {
     const data = statsRes.body.data;
     assert.ok(data.totalRevenue > 0);
     assert.equal(data.totalOrders, 2);
-    assert.equal(data.ordersByStatus.confirmed, 1);
+    assert.equal(data.ordersByStatus.pending, 1);
     assert.equal(data.ordersByStatus.cancelled, 1);
     assert.ok(data.totalCustomers >= 2);
     assert.equal(data.totalProducts, 12);
@@ -338,7 +364,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(createRes.status, 201);
     const orderId = createRes.body.data.order._id;
@@ -381,7 +407,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
       });
     const order2Id = createRes2.body.data.order._id;
 
@@ -440,7 +466,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
       });
     assert.equal(orderZero.status, 400);
     assert.match(orderZero.body.message, /Out of Stock Radishes/);
@@ -479,7 +505,7 @@ describe('GreenRoots REST API Integration Tests', () => {
         country: 'India',
         addressType: 'Home',
       },
-      paymentMethod: 'card',
+      paymentMethod: 'COD',
     };
 
     const [resA, resB] = await Promise.all([
@@ -549,7 +575,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
       });
     assert.equal(badOrder.status, 400);
     const unavailable = badOrder.body.data.unavailableItems;
@@ -580,7 +606,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(slugOrder.status, 201);
 
@@ -705,7 +731,7 @@ describe('GreenRoots REST API Integration Tests', () => {
           country: 'India',
           addressType: 'Home',
         },
-        paymentMethod: 'card',
+        paymentMethod: 'COD',
         couponCode: 'spring25',
         discountAmount: 399, // Must be ignored in favor of server-computed ₹25
       });
@@ -767,7 +793,7 @@ describe('GreenRoots REST API Integration Tests', () => {
       .send({
         items: [{ productId: seededProductId, quantity: 1 }],
         shippingAddress: { ...baseAddr, pincode: '012345' },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(badPin.status, 400);
 
@@ -778,7 +804,7 @@ describe('GreenRoots REST API Integration Tests', () => {
       .send({
         items: [{ productId: seededProductId, quantity: 1 }],
         shippingAddress: { ...baseAddr, state: 'California' },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(badState.status, 400);
 
@@ -789,7 +815,7 @@ describe('GreenRoots REST API Integration Tests', () => {
       .send({
         items: [{ productId: seededProductId, quantity: 1 }],
         shippingAddress: { ...baseAddr, country: 'United States' },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(badCountry.status, 400);
 
@@ -800,7 +826,7 @@ describe('GreenRoots REST API Integration Tests', () => {
       .send({
         items: [{ productId: seededProductId, quantity: 1 }],
         shippingAddress: { ...baseAddr, phone: '5123456789' },
-        paymentMethod: 'cod',
+        paymentMethod: 'COD',
       });
     assert.equal(badPhone.status, 400);
 
@@ -850,5 +876,237 @@ describe('GreenRoots REST API Integration Tests', () => {
       .set('Authorization', `Bearer ${customerToken}`);
     assert.equal(del1.status, 200);
     assert.equal(del1.body.data.user.addresses.length, 1);
+  });
+
+  it('Razorpay TEST payments verify HMAC signatures, webhooks, graceful missing-keys fallback, 30-min expiry, and admin COD mark-paid', async () => {
+    const validAddress = {
+      fullName: 'Alice Customer',
+      street: '100 MI Road',
+      city: 'Jaipur',
+      state: 'Rajasthan',
+      pincode: '302001',
+      phone: '9876543210',
+      country: 'India',
+      addressType: 'Home',
+    };
+
+    // 1. Missing Razorpay keys disables online payments gracefully (no crash)
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+    delete process.env.RAZORPAY_WEBHOOK_SECRET;
+
+    const disabledCfg = await request(app).get('/api/payments/config');
+    assert.equal(disabledCfg.status, 200);
+    assert.equal(disabledCfg.body.data.onlinePaymentEnabled, false);
+
+    const disabledCreate = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+      });
+    assert.equal(disabledCreate.status, 503);
+
+    // Direct /api/orders with ONLINE must be rejected so unpaid client payloads are never trusted
+    const bypassAttempt = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+        paymentMethod: 'ONLINE',
+      });
+    assert.equal(bypassAttempt.status, 400);
+
+    // 2. Enable Razorpay TEST keys
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_greenroots123';
+    process.env.RAZORPAY_KEY_SECRET = 'test_secret_greenroots_xyz';
+    process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret_abc';
+
+    const enabledCfg = await request(app).get('/api/payments/config');
+    assert.equal(enabledCfg.status, 200);
+    assert.equal(enabledCfg.body.data.onlinePaymentEnabled, true);
+
+    const prodBefore = await request(app).get(`/api/products/${seededProductId}`);
+    const stockBefore = prodBefore.body.data.product.stock;
+
+    // Create awaiting_payment order; secret must never be returned, stock not yet reduced
+    const createPayRes = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 2 }],
+        shippingAddress: validAddress,
+        amount: 1, // Must be ignored in favor of DB server computation
+      });
+    assert.equal(createPayRes.status, 201);
+    const rzpOrderId = createPayRes.body.data.razorpayOrderId;
+    assert.equal(createPayRes.body.data.keyId, 'rzp_test_greenroots123');
+    assert.equal(createPayRes.body.data.keySecret, undefined);
+    assert.equal(createPayRes.body.data.order.status, 'awaiting_payment');
+    assert.equal(createPayRes.body.data.order.paymentMethod, 'ONLINE');
+    assert.equal(createPayRes.body.data.order.paymentStatus, 'pending');
+    assert.equal(
+      createPayRes.body.data.amount,
+      Math.round(createPayRes.body.data.order.totalPrice * 100)
+    );
+    assert.equal(lastRazorpayCreateArgs.currency, 'INR');
+
+    const stockMid = await request(app).get(`/api/products/${seededProductId}`);
+    assert.equal(stockMid.body.data.product.stock, stockBefore);
+
+    // 3. Invalid HMAC signature rejected with 400, stock untouched
+    const badSig = await request(app)
+      .post('/api/payments/verify')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        razorpay_order_id: rzpOrderId,
+        razorpay_payment_id: 'pay_test_1001',
+        razorpay_signature: 'invalid_hex_signature_000',
+      });
+    assert.equal(badSig.status, 400);
+    const stockAfterBadSig = await request(app).get(`/api/products/${seededProductId}`);
+    assert.equal(stockAfterBadSig.body.data.product.stock, stockBefore);
+
+    // 4. Valid HMAC SHA256 signature verifies payment, marks paid, sets paidAt, and reduces stock
+    const payId = 'pay_test_1001';
+    const validSignature = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(`${rzpOrderId}|${payId}`)
+      .digest('hex');
+
+    const goodSig = await request(app)
+      .post('/api/payments/verify')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        razorpay_order_id: rzpOrderId,
+        razorpay_payment_id: payId,
+        razorpay_signature: validSignature,
+      });
+    assert.equal(goodSig.status, 200);
+    assert.equal(goodSig.body.data.order.paymentStatus, 'paid');
+    assert.equal(goodSig.body.data.order.status, 'confirmed');
+    assert.equal(goodSig.body.data.order.razorpayPaymentId, payId);
+    assert.ok(goodSig.body.data.order.paidAt);
+
+    const stockAfterGoodSig = await request(app).get(`/api/products/${seededProductId}`);
+    assert.equal(stockAfterGoodSig.body.data.product.stock, stockBefore - 2);
+
+    // 5. Webhook verification: invalid rejected (400), captured webhook on second order marks paid even if browser closed
+    const badWebhook = await request(app)
+      .post('/api/payments/webhook')
+      .set('X-Razorpay-Signature', 'wrong_sig')
+      .send({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_x', order_id: rzpOrderId } } } });
+    assert.equal(badWebhook.status, 400);
+
+    const createPayRes2 = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+      });
+    assert.equal(createPayRes2.status, 201);
+    const rzpOrderId2 = createPayRes2.body.data.razorpayOrderId;
+    const webhookBody2 = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { id: 'pay_webhook_2', order_id: rzpOrderId2 } } },
+    });
+    const webhookSig2 = crypto
+      .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(webhookBody2)
+      .digest('hex');
+
+    const goodWebhook = await request(app)
+      .post('/api/payments/webhook')
+      .set('Content-Type', 'application/json')
+      .set('X-Razorpay-Signature', webhookSig2)
+      .send(webhookBody2);
+    assert.equal(goodWebhook.status, 200);
+
+    const fetchedOrder2 = await request(app)
+      .get(`/api/orders/${createPayRes2.body.data.order._id}`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(fetchedOrder2.body.data.order.paymentStatus, 'paid');
+    assert.equal(fetchedOrder2.body.data.order.status, 'confirmed');
+    assert.equal(fetchedOrder2.body.data.order.razorpayPaymentId, 'pay_webhook_2');
+
+    const stockAfterWebhook = await request(app).get(`/api/products/${seededProductId}`);
+    assert.equal(stockAfterWebhook.body.data.product.stock, stockBefore - 3);
+
+    // 6. Webhook payment.failed and 30-min unpaid auto-cancellation
+    const createPayRes3 = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+      });
+    const order3Id = createPayRes3.body.data.order._id;
+    const rzpOrderId3 = createPayRes3.body.data.razorpayOrderId;
+    const failBody = JSON.stringify({
+      event: 'payment.failed',
+      payload: { payment: { entity: { id: 'pay_fail_3', order_id: rzpOrderId3 } } },
+    });
+    const failSig = crypto
+      .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(failBody)
+      .digest('hex');
+    const failWebhookRes = await request(app)
+      .post('/api/payments/webhook')
+      .set('Content-Type', 'application/json')
+      .set('X-Razorpay-Signature', failSig)
+      .send(failBody);
+    assert.equal(failWebhookRes.status, 200);
+
+    const fetchedOrder3 = await request(app)
+      .get(`/api/orders/${order3Id}`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(fetchedOrder3.body.data.order.paymentStatus, 'failed');
+    assert.equal(fetchedOrder3.body.data.order.status, 'cancelled');
+
+    const createPayRes4 = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+      });
+    const order4Id = createPayRes4.body.data.order._id;
+    await Order.updateOne(
+      { _id: order4Id },
+      { $set: { paymentExpiresAt: new Date(Date.now() - 60 * 1000) } }
+    );
+    const cleanedCount = await cancelExpiredUnpaidOrders();
+    assert.equal(cleanedCount, 1);
+    const expiredOrder = await Order.findById(order4Id).lean();
+    assert.equal(expiredOrder.status, 'cancelled');
+    assert.equal(expiredOrder.paymentStatus, 'failed');
+
+    // 7. Admin can mark a COD order as paid on delivery
+    const codOrderRes = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: validAddress,
+        paymentMethod: 'COD',
+      });
+    assert.equal(codOrderRes.status, 201);
+    assert.equal(codOrderRes.body.data.order.paymentStatus, 'pending');
+
+    const markPaidRes = await request(app)
+      .patch(`/api/orders/${codOrderRes.body.data.order._id}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'delivered', paymentStatus: 'paid' });
+    assert.equal(markPaidRes.status, 200);
+    assert.equal(markPaidRes.body.data.order.status, 'delivered');
+    assert.equal(markPaidRes.body.data.order.paymentStatus, 'paid');
+    assert.ok(markPaidRes.body.data.order.paidAt);
+
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+    delete process.env.RAZORPAY_WEBHOOK_SECRET;
   });
 });

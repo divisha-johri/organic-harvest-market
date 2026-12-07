@@ -2,13 +2,29 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { getApiErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency } from '../../utils/formatters';
-import Badge, { ORDER_STATUS_BADGE_VARIANT } from '../Badge';
+import {
+  formatCurrency,
+  formatOrderStatus,
+  formatPaymentMethod,
+} from '../../utils/formatters';
+import Badge, {
+  ORDER_STATUS_BADGE_VARIANT,
+  PAYMENT_STATUS_BADGE_VARIANT,
+} from '../Badge';
 
-const ORDER_STATUSES = ['pending', 'confirmed', 'harvesting', 'shipped', 'delivered', 'cancelled'];
+const ORDER_STATUSES = [
+  'awaiting_payment',
+  'pending',
+  'confirmed',
+  'harvesting',
+  'shipped',
+  'delivered',
+  'cancelled',
+];
 
 /**
- * Admin order management table supporting status updates and deep-linking to order details.
+ * Admin order management table supporting fulfillment status updates, payment inspection,
+ * and marking COD orders as paid on delivery.
  */
 export default function AdminOrders({ orders, onOrderUpdated }) {
   const { showToast } = useToast();
@@ -18,7 +34,20 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
     setUpdatingId(orderId);
     try {
       await api.patch(`/orders/${orderId}/status`, { status });
-      showToast(`Order marked as ${status}`);
+      showToast(`Order marked as ${formatOrderStatus(status)}`);
+      onOrderUpdated?.();
+    } catch (err) {
+      showToast(getApiErrorMessage(err), 'error');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleMarkCodPaid = async (orderId) => {
+    setUpdatingId(orderId);
+    try {
+      await api.patch(`/orders/${orderId}/status`, { paymentStatus: 'paid' });
+      showToast('COD payment marked as paid');
       onOrderUpdated?.();
     } catch (err) {
       showToast(getApiErrorMessage(err), 'error');
@@ -36,60 +65,98 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
             <th className="px-4 py-3">Customer</th>
             <th className="px-4 py-3">Items</th>
             <th className="px-4 py-3">Total</th>
+            <th className="px-4 py-3">Payment</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-4 py-3">Update</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-bark/10 dark:divide-night-border">
-          {orders.map((order) => (
-            <tr key={order._id} className="hover:bg-cream/50 dark:hover:bg-night-elevated/50">
-              <td className="px-4 py-3 font-semibold text-forest dark:text-night-accent">
-                <Link to={`/orders/${order._id}`} className="hover:underline">
-                  {order.orderNumber}
-                </Link>
-              </td>
-              <td className="px-4 py-3">
-                <div className="font-medium text-bark dark:text-night-text">
-                  {order.user?.name || order.shippingAddress.fullName}
-                </div>
-                <div className="text-xs text-bark/60 dark:text-night-muted">
-                  {order.user?.email}
-                </div>
-              </td>
-              <td className="px-4 py-3 text-xs text-bark/75 dark:text-night-muted">
-                {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
-              </td>
-              <td className="px-4 py-3 font-bold text-forest dark:text-night-text">
-                {formatCurrency(order.totalPrice)}
-              </td>
-              <td className="px-4 py-3">
-                <Badge
-                  variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
-                  className="capitalize"
-                >
-                  {order.status}
-                </Badge>
-              </td>
-              <td className="px-4 py-3">
-                <select
-                  value={order.status}
-                  disabled={updatingId === order._id}
-                  onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-bark/15 bg-cream text-bark text-xs font-semibold capitalize disabled:opacity-50 dark:border-night-border dark:bg-night-elevated dark:text-night-text focus:outline-none focus:ring-2 focus:ring-forest/30 dark:focus:ring-night-accent/40"
-                  aria-label={`Status for order ${order.orderNumber}`}
-                >
-                  {ORDER_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
-          ))}
+          {orders.map((order) => {
+            const isCodUnpaid =
+              String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+              order.paymentStatus !== 'paid' &&
+              order.status !== 'cancelled';
+
+            return (
+              <tr key={order._id} className="hover:bg-cream/50 dark:hover:bg-night-elevated/50">
+                <td className="px-4 py-3 font-semibold text-forest dark:text-night-accent">
+                  <Link to={`/orders/${order._id}`} className="hover:underline">
+                    {order.orderNumber}
+                  </Link>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="font-medium text-bark dark:text-night-text">
+                    {order.user?.name || order.shippingAddress.fullName}
+                  </div>
+                  <div className="text-xs text-bark/60 dark:text-night-muted">
+                    {order.user?.email}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-xs text-bark/75 dark:text-night-muted">
+                  {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                </td>
+                <td className="px-4 py-3 font-bold text-forest dark:text-night-text">
+                  {formatCurrency(order.totalPrice)}
+                </td>
+                <td className="px-4 py-3 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="neutral" withLeaf={false}>
+                      {formatPaymentMethod(order.paymentMethod)}
+                    </Badge>
+                    <Badge
+                      variant={PAYMENT_STATUS_BADGE_VARIANT[order.paymentStatus] || 'neutral'}
+                      withLeaf={false}
+                      className="capitalize"
+                    >
+                      {order.paymentStatus}
+                    </Badge>
+                  </div>
+                  {order.razorpayPaymentId && (
+                    <div className="text-[11px] font-mono text-bark/60 dark:text-night-muted">
+                      {order.razorpayPaymentId}
+                    </div>
+                  )}
+                  {isCodUnpaid && (
+                    <button
+                      type="button"
+                      disabled={updatingId === order._id}
+                      onClick={() => handleMarkCodPaid(order._id)}
+                      className="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft disabled:opacity-50 transition"
+                    >
+                      Mark Paid
+                    </button>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <Badge
+                    variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
+                    withLeaf={false}
+                    className="capitalize"
+                  >
+                    {formatOrderStatus(order.status)}
+                  </Badge>
+                </td>
+                <td className="px-4 py-3">
+                  <select
+                    value={order.status}
+                    disabled={updatingId === order._id}
+                    onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-bark/15 bg-cream text-bark text-xs font-semibold capitalize disabled:opacity-50 dark:border-night-border dark:bg-night-elevated dark:text-night-text focus:outline-none focus:ring-2 focus:ring-forest/30 dark:focus:ring-night-accent/40"
+                    aria-label={`Status for order ${order.orderNumber}`}
+                  >
+                    {ORDER_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {formatOrderStatus(st)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              </tr>
+            );
+          })}
           {orders.length === 0 && (
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-bark/60 dark:text-night-muted">
+              <td colSpan={7} className="px-4 py-8 text-center text-bark/60 dark:text-night-muted">
                 No customer orders placed yet.
               </td>
             </tr>

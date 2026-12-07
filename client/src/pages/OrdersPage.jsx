@@ -2,11 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, Calendar, MapPin, ArrowRight } from 'lucide-react';
 import api, { getApiErrorMessage } from '../services/api';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatOrderStatus,
+  formatPaymentMethod,
+} from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
-import Badge, { ORDER_STATUS_BADGE_VARIANT } from '../components/Badge';
+import Badge, {
+  ORDER_STATUS_BADGE_VARIANT,
+  PAYMENT_STATUS_BADGE_VARIANT,
+} from '../components/Badge';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -81,18 +89,29 @@ export default function OrdersPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {order.discountAmount > 0 && (
                     <Badge variant="organic">
                       Saved {formatCurrency(order.discountAmount)}
                       {order.couponCode ? ` (${order.couponCode})` : ''}
                     </Badge>
                   )}
+                  <Badge variant="neutral" withLeaf={false}>
+                    {formatPaymentMethod(order.paymentMethod)}
+                  </Badge>
                   <Badge
-                    variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
+                    variant={PAYMENT_STATUS_BADGE_VARIANT[order.paymentStatus] || 'neutral'}
+                    withLeaf={false}
                     className="capitalize"
                   >
-                    {order.status}
+                    Payment: {order.paymentStatus}
+                  </Badge>
+                  <Badge
+                    variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
+                    withLeaf={false}
+                    className="capitalize"
+                  >
+                    {formatOrderStatus(order.status)}
                   </Badge>
                   <span className="text-lg font-bold text-forest dark:text-night-text">
                     {formatCurrency(order.totalPrice)}

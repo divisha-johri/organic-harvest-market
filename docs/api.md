@@ -57,12 +57,20 @@ All responses follow a consistent JSON envelope:
 ## Orders
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `POST` | `/api/orders` | Private | Place order (server-side pricing, optional `couponCode` re-validation, atomic stock/coupon updates) |
+| `POST` | `/api/orders` | Private | Place Cash on Delivery (`COD`) order with server-side pricing, coupon check, and atomic stock decrement |
 | `GET` | `/api/orders/my` | Private | Get logged-in user's order history |
 | `GET` | `/api/orders/:id` | Owner / Admin | Get single order details |
 | `PATCH` | `/api/orders/:id/cancel` | Owner / Admin | Cancel order while in placed stage and restore stock |
 | `GET` | `/api/orders` | Admin | List all orders with revenue & status summary |
-| `PATCH` | `/api/orders/:id/status` | Admin | Update order status (restores stock when `cancelled`) |
+| `PATCH` | `/api/orders/:id/status` | Admin | Update fulfillment status and/or `paymentStatus` (`pending`, `paid`, `failed`, `refunded`) |
+
+## Payments (Razorpay Test Mode)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/payments/config` | Public | Returns `{ onlinePaymentEnabled }` without exposing secrets |
+| `POST` | `/api/payments/create-order` | Private | Recomputes server total, creates Razorpay order + `awaiting_payment` order (auto-cancelled after 30 min if unpaid) |
+| `POST` | `/api/payments/verify` | Private | Verifies HMAC SHA256 signature (`razorpay_order_id\|razorpay_payment_id`), marks order `paid`, and decrements stock |
+| `POST` | `/api/payments/webhook` | Public (HMAC) | Verifies `X-Razorpay-Signature` over raw body and updates order on `payment.captured` / `payment.failed` |
 
 ## Coupons
 | Method | Endpoint | Access | Description |

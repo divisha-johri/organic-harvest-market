@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, MapPin, Package, ShoppingBag, Truck } from 'lucide-react';
 import { getApiErrorMessage, getOrderById } from '../services/api';
-import { formatCurrency, formatDate } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatPaymentMethod,
+} from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import Badge, { PAYMENT_STATUS_BADGE_VARIANT } from '../components/Badge';
 
 function getEstimatedDeliveryRange(createdAt) {
   const base = createdAt ? new Date(createdAt) : new Date();
@@ -116,11 +121,23 @@ export default function OrderSuccessPage() {
               <CreditCard className="w-3.5 h-3.5" /> Payment Method
             </div>
             <p className="font-semibold text-forest dark:text-night-text">
-              {order.paymentMethod === 'card' ? 'Card Payment' : 'Cash on Delivery'}
+              {formatPaymentMethod(order.paymentMethod)}
             </p>
-            <p className="text-xs text-bark/70 dark:text-night-muted capitalize">
-              Payment status: <span className="font-semibold">{order.paymentStatus}</span>
-            </p>
+            <div className="flex items-center gap-2 text-xs text-bark/70 dark:text-night-muted">
+              <span>Status:</span>
+              <Badge
+                variant={PAYMENT_STATUS_BADGE_VARIANT[order.paymentStatus] || 'neutral'}
+                withLeaf={false}
+                className="capitalize"
+              >
+                {order.paymentStatus}
+              </Badge>
+            </div>
+            {order.razorpayPaymentId && (
+              <p className="text-[11px] text-bark/60 dark:text-night-muted font-mono truncate">
+                Payment ID: {order.razorpayPaymentId}
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl bg-cream/70 dark:bg-night-elevated border border-bark/10 dark:border-night-border p-4 space-y-1.5">

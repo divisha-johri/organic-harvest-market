@@ -150,4 +150,19 @@ export async function setDefaultSavedAddress(addressId) {
   return data.data.user;
 }
 
+export async function getPaymentConfig() {
+  const { data } = await api.get('/payments/config');
+  return data.data;
+}
+
+export async function createRazorpayPaymentOrder(payload) {
+  const { data } = await api.post('/payments/create-order', payload);
+  return data.data;
+}
+
+export async function verifyRazorpayPayment(payload) {
+  const { data } = await api.post('/payments/verify', payload);
+  return data.data.order;
+}
+
 export default api;

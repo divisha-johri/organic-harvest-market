@@ -7,9 +7,17 @@ const {
   normalizeIndianState,
 } = require('../utils/indiaData');
 
-const ORDER_STATUSES = ['pending', 'confirmed', 'harvesting', 'shipped', 'delivered', 'cancelled'];
-const PAYMENT_METHODS = ['card', 'cod'];
-const PAYMENT_STATUSES = ['pending', 'paid', 'failed'];
+const ORDER_STATUSES = [
+  'awaiting_payment',
+  'pending',
+  'confirmed',
+  'harvesting',
+  'shipped',
+  'delivered',
+  'cancelled',
+];
+const PAYMENT_METHODS = ['COD', 'ONLINE'];
+const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -104,12 +112,35 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: {
       type: String,
       enum: PAYMENT_METHODS,
-      default: 'card',
+      default: 'COD',
     },
     paymentStatus: {
       type: String,
       enum: PAYMENT_STATUSES,
       default: 'pending',
+    },
+    razorpayOrderId: {
+      type: String,
+      trim: true,
+      default: null,
+      index: true,
+    },
+    razorpayPaymentId: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
+    paymentExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    stockReduced: {
+      type: Boolean,
+      default: false,
     },
     itemsPrice: { type: Number, required: true, min: 0 },
     couponCode: { type: String, trim: true, uppercase: true, default: null },
@@ -140,3 +171,4 @@ orderSchema.index({ status: 1 });
 module.exports = mongoose.model('Order', orderSchema);
 module.exports.ORDER_STATUSES = ORDER_STATUSES;
 module.exports.PAYMENT_METHODS = PAYMENT_METHODS;
+module.exports.PAYMENT_STATUSES = PAYMENT_STATUSES;

@@ -22,3 +22,20 @@ export function formatDate(dateInput) {
     day: 'numeric',
   });
 }
+
+/**
+ * Formats stored payment method codes into user-friendly labels.
+ */
+export function formatPaymentMethod(method) {
+  const upper = String(method || '').toUpperCase();
+  if (upper === 'ONLINE' || upper === 'CARD') return 'Pay Online';
+  if (upper === 'COD') return 'Cash on Delivery';
+  return method || 'Cash on Delivery';
+}
+
+/**
+ * Formats order fulfillment status identifiers into readable text.
+ */
+export function formatOrderStatus(status) {
+  return String(status || '').replace(/_/g, ' ');
+}

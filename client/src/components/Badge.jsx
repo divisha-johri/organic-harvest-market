@@ -11,12 +11,20 @@ const VARIANT_CLASSES = {
 };
 
 export const ORDER_STATUS_BADGE_VARIANT = {
+  awaiting_payment: 'warning',
   pending: 'warning',
   confirmed: 'info',
   harvesting: 'success',
   shipped: 'indigo',
   delivered: 'success',
   cancelled: 'danger',
+};
+
+export const PAYMENT_STATUS_BADGE_VARIANT = {
+  pending: 'warning',
+  paid: 'success',
+  failed: 'danger',
+  refunded: 'info',
 };
 
 /**

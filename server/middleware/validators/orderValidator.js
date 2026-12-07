@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { ORDER_STATUSES, PAYMENT_METHODS } = require('../../models/Order');
+const { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } = require('../../models/Order');
 const {
   INDIAN_STATES_AND_UTS,
   INDIA_PINCODE_REGEX,
@@ -65,6 +65,16 @@ const shippingAddressSchema = z
     };
   });
 
+const normalizedPaymentMethod = z.preprocess(
+  (val) => {
+    if (typeof val !== 'string') return val;
+    const upper = val.trim().toUpperCase();
+    if (upper === 'CARD') return 'ONLINE';
+    return upper;
+  },
+  z.enum(PAYMENT_METHODS).default('COD')
+);
+
 const createOrderSchema = {
   body: z.object({
     items: z
@@ -84,7 +94,7 @@ const createOrderSchema = {
       )
       .min(1, 'Order must contain at least one item'),
     shippingAddress: shippingAddressSchema,
-    paymentMethod: z.enum(PAYMENT_METHODS).default('card'),
+    paymentMethod: normalizedPaymentMethod,
     couponCode: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
       z.string().trim().max(40).optional()
@@ -97,10 +107,14 @@ const updateOrderStatusSchema = {
   params: z.object({
     id: z.string().regex(objectIdRegex, 'Invalid order ID'),
   }),
-  body: z.object({
-    status: z.enum(ORDER_STATUSES),
-    paymentStatus: z.enum(['pending', 'paid', 'failed']).optional(),
-  }),
+  body: z
+    .object({
+      status: z.enum(ORDER_STATUSES).optional(),
+      paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
+    })
+    .refine((body) => body.status !== undefined || body.paymentStatus !== undefined, {
+      message: 'Either status or paymentStatus must be provided',
+    }),
 };
 
 const orderIdParamSchema = {

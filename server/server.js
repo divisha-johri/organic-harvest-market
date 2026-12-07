@@ -2,8 +2,10 @@ const env = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const app = require('./app');
 const { seedIfEmpty } = require('../database/seeds/seedData');
+const { cancelExpiredUnpaidOrders } = require('./controllers/orderController');
 
 let server;
+let expiryCleanupTimer;
 let shuttingDown = false;
 
 async function gracefulShutdown(signal, exitCode = 0) {
@@ -20,6 +22,10 @@ async function gracefulShutdown(signal, exitCode = 0) {
   forceExitTimer.unref();
 
   try {
+    if (expiryCleanupTimer) {
+      clearInterval(expiryCleanupTimer);
+      expiryCleanupTimer = null;
+    }
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
@@ -57,6 +63,14 @@ async function startServer() {
     server = app.listen(env.port, () => {
       console.log(`[Server] GreenRoots API running on http://localhost:${env.port} (${env.nodeEnv})`);
     });
+
+    // Cancel stale awaiting_payment online orders after 30 minutes and restore stock
+    expiryCleanupTimer = setInterval(() => {
+      cancelExpiredUnpaidOrders().catch((err) => {
+        console.error('[Orders] Unpaid expiry cleanup error:', err.message);
+      });
+    }, 60 * 1000);
+    expiryCleanupTimer.unref();
 
     server.on('error', async (err) => {
       if (err.code === 'EADDRINUSE') {

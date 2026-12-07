@@ -19,6 +19,18 @@ const env = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  get razorpayKeyId() {
+    return (process.env.RAZORPAY_KEY_ID || '').trim();
+  },
+  get razorpayKeySecret() {
+    return (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  },
+  get razorpayWebhookSecret() {
+    return (process.env.RAZORPAY_WEBHOOK_SECRET || this.razorpayKeySecret || '').trim();
+  },
+  get isRazorpayConfigured() {
+    return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
+  },
 };
 
 if (!env.jwtSecret) {
