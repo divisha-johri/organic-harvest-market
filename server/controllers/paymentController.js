@@ -70,7 +70,11 @@ async function finalizeOnlineOrderPayment({ razorpayOrderId, razorpayPaymentId }
     order.paidAt = order.paidAt || new Date();
     order.paymentExpiresAt = null;
     order.stockReduced = true;
-    if (order.status === 'awaiting_payment' || order.status === 'pending') {
+    if (
+      order.status === 'awaiting_payment' ||
+      order.status === 'pending' ||
+      order.status === 'cancelled'
+    ) {
       order.status = 'confirmed';
     }
     await order.save();
@@ -184,6 +188,15 @@ const verifyRazorpayPayment = asyncHandler(async (req, res, next) => {
 
   if (order.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
     return next(new AppError('You do not have permission to verify this order.', 403));
+  }
+
+  if (order.status === 'cancelled' && order.paymentStatus !== 'paid') {
+    return next(
+      new AppError(
+        'This payment session expired and the order was cancelled. Please place a new order.',
+        409
+      )
+    );
   }
 
   const payload = `${razorpay_order_id}|${razorpay_payment_id}`;

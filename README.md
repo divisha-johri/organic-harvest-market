@@ -182,10 +182,6 @@ Copy the example files and fill in your values:
 | Variable | Required | Description | Example |
 |---|---|---|---|
 | `VITE_API_URL` | No | API base URL (defaults to `/api` via Vite dev proxy) | `/api` |
-| `VITE_DEMO_ADMIN_EMAIL` | No | Dev-only admin email for `/login` quick demo button | `admin@greenroots.farm` |
-| `VITE_DEMO_ADMIN_PASSWORD` | No | Dev-only admin password for `/login` quick demo button | `replace_with_dev_admin_password` |
-| `VITE_DEMO_CUSTOMER_EMAIL` | No | Dev-only customer email for `/login` quick demo button | `clara@example.com` |
-| `VITE_DEMO_CUSTOMER_PASSWORD` | No | Dev-only customer password for `/login` quick demo button | `replace_with_dev_customer_password` |
 
 ### 2. Install Dependencies
 ```bash
@@ -195,8 +191,9 @@ npm run install:all
 ### 2b. Optional: Enable Razorpay Payments (TEST Mode)
 1. Sign in to the [Razorpay Dashboard](https://dashboard.razorpay.com/) and switch the top toggle to **Test Mode**.
 2. Go to **Settings → API Keys → Generate Test Key**, and copy the **Key Id** (`rzp_test_...`) and **Key Secret**.
-3. Paste `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` into `server/.env` (never commit real secrets). If omitted, checkout disables **Pay Online** gracefully and defaults to **Cash on Delivery**.
+3. Paste `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` into `server/.env` (never commit or expose secrets). If omitted, checkout disables **Pay Online** cleanly and uses **Cash on Delivery**.
 4. *(Optional)* For webhooks (`payment.captured`, `payment.failed`), point a Razorpay Test Webhook at `POST /api/payments/webhook` and set `RAZORPAY_WEBHOOK_SECRET` in `server/.env`.
+5. In the Razorpay Test Mode popup, use Razorpay's test UPI ID (`success@razorpay`) or test cards from Razorpay's Test Mode docs to verify payment capture, signature verification, and stock deduction.
 
 ### 3. Seed Database (for MongoDB / Atlas)
 ```bash
@@ -216,7 +213,7 @@ npm run stop
 npm run dev:server
 npm run dev:client
 
-# Backend API integration tests (10 tests)
+# Backend API integration tests (15 tests)
 npm run test:server
 
 # Autocannon load test (with backend running on port 5000)
@@ -269,7 +266,13 @@ All endpoints return `{ success, message, data }`. See [docs/api.md](docs/api.md
 | `GET` | `/api/orders/:id` | Owner / Admin | Get full order details |
 | `PATCH` | `/api/orders/:id/cancel` | Owner / Admin | Cancel placed order (`pending`/`confirmed`) and restore stock |
 | `GET` | `/api/orders` | Admin | List all orders (paginated, max 50/page) |
-| `PATCH` | `/api/orders/:id/status` | Admin | Update order status (restores stock when `cancelled`) |
+| `PATCH` | `/api/orders/:id/status` | Admin | Update fulfillment status and/or `paymentStatus` (`pending`, `paid`, `failed`, `refunded`) |
+| `GET` | `/api/payments/config` | Public | Report whether online payment keys are configured (`onlinePaymentEnabled`) |
+| `POST` | `/api/payments/create-order` | Private | Recompute order amount, create Razorpay order & `awaiting_payment` order |
+| `POST` | `/api/payments/verify` | Private | Verify HMAC SHA256 payment signature, mark paid, and reduce stock |
+| `POST` | `/api/payments/webhook` | Public (HMAC) | Verify webhook signature and handle `payment.captured` / `payment.failed` |
+| `POST` | `/api/coupons/validate` | Private | Validate coupon code and compute server-side discount |
+| `GET` | `/api/coupons/available` | Private | List active, non-expired coupons eligible for the user |
 | `GET` | `/api/admin/stats` | Admin | Aggregated revenue, status counts, customer/product counts, low-stock alerts, 7-day revenue series, and top 5 products |
 
 ---

@@ -1084,6 +1084,21 @@ describe('GreenRoots REST API Integration Tests', () => {
     assert.equal(expiredOrder.status, 'cancelled');
     assert.equal(expiredOrder.paymentStatus, 'failed');
 
+    // Verifying an expired/cancelled order returns 409 instead of double-mutating
+    const expiredSig = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(`${createPayRes4.body.data.razorpayOrderId}|pay_expired_4`)
+      .digest('hex');
+    const verifyExpired = await request(app)
+      .post('/api/payments/verify')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        razorpay_order_id: createPayRes4.body.data.razorpayOrderId,
+        razorpay_payment_id: 'pay_expired_4',
+        razorpay_signature: expiredSig,
+      });
+    assert.equal(verifyExpired.status, 409);
+
     // 7. Admin can mark a COD order as paid on delivery
     const codOrderRes = await request(app)
       .post('/api/orders')

@@ -375,6 +375,7 @@ export default function CheckoutPage() {
     }
 
     setSubmitting(true);
+    let keepSubmittingForModal = false;
     try {
       const syncResult = await validateCart({ showNotification: false });
       const activeItems = syncResult?.items || items;
@@ -495,6 +496,7 @@ export default function CheckoutPage() {
           }
         });
 
+        keepSubmittingForModal = true;
         rzp.open();
         return;
       }
@@ -515,9 +517,8 @@ export default function CheckoutPage() {
       const unavailableItems = err?.response?.data?.data?.unavailableItems || [];
       setCheckoutError({ message, items: unavailableItems });
       showToast(message, 'error');
-      setSubmitting(false);
     } finally {
-      if (paymentMethod !== 'ONLINE') {
+      if (!keepSubmittingForModal) {
         setSubmitting(false);
       }
     }
@@ -882,7 +883,7 @@ export default function CheckoutPage() {
                   <p className="text-xs text-bark/65 dark:text-night-muted">
                     {onlinePaymentEnabled
                       ? 'Card, UPI, Net Banking, Wallets'
-                      : 'Currently unavailable (configure Razorpay keys)'}
+                      : 'Online payment unavailable (keys not configured)'}
                   </p>
                 </div>
               </label>
@@ -913,6 +914,12 @@ export default function CheckoutPage() {
                 </div>
               </label>
             </div>
+
+            {!onlinePaymentEnabled && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-950/40 dark:border-amber-800/50 rounded-xl px-3.5 py-2">
+                Online payment is currently unavailable because Razorpay test keys are not configured. You can complete checkout using Cash on Delivery.
+              </p>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
