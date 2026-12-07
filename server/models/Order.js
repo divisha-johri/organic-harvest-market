@@ -69,6 +69,8 @@ const orderSchema = new mongoose.Schema(
       default: 'pending',
     },
     itemsPrice: { type: Number, required: true, min: 0 },
+    couponCode: { type: String, trim: true, uppercase: true, default: null },
+    discountAmount: { type: Number, min: 0, default: 0 },
     shippingPrice: { type: Number, required: true, min: 0 },
     taxPrice: { type: Number, required: true, min: 0 },
     totalPrice: { type: Number, required: true, min: 0 },
@@ -88,6 +90,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ user: 1, couponCode: 1 });
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ status: 1 });
 

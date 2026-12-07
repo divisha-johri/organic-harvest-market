@@ -3,6 +3,7 @@ const User = require('../../server/models/User');
 const Farm = require('../../server/models/Farm');
 const Product = require('../../server/models/Product');
 const Review = require('../../server/models/Review');
+const Coupon = require('../../server/models/Coupon');
 const { recalculateProductRating } = require('../../server/controllers/reviewController');
 const { slugify } = require('../../server/utils/slugify');
 const sampleData = require('./sampleData.json');
@@ -19,6 +20,7 @@ async function seedDatabase({ clearExisting = false } = {}) {
       Product.deleteMany({}),
       Farm.deleteMany({}),
       User.deleteMany({}),
+      Coupon.deleteMany({}),
     ]);
   }
 
@@ -85,6 +87,20 @@ async function seedDatabase({ clearExisting = false } = {}) {
 
   await Promise.all(productDocs.map((p) => recalculateProductRating(p._id)));
 
+  const sampleCoupons = sampleData.coupons || [];
+  const couponDocs = await Promise.all(
+    sampleCoupons.map(({ expiresInDays = 180, ...rest }) => {
+      const expiresAt = expiresInDays
+        ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000)
+        : null;
+      return Coupon.findOneAndUpdate(
+        { code: rest.code.toUpperCase() },
+        { ...rest, code: rest.code.toUpperCase(), expiresAt },
+        { upsert: true, new: true }
+      );
+    })
+  );
+
   // Create seeded dev users only when explicitly configured in environment variables
   const adminEmail = process.env.SEED_ADMIN_EMAIL;
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
@@ -129,7 +145,7 @@ async function seedDatabase({ clearExisting = false } = {}) {
   }
 
   console.log(
-    `[Seed] Seeded ${farmDocs.length} farms, ${productDocs.length} organic products, and ${sampleReviews.length} reviews.`
+    `[Seed] Seeded ${farmDocs.length} farms, ${productDocs.length} organic products, ${sampleReviews.length} reviews, and ${couponDocs.length} coupons.`
   );
 }
 

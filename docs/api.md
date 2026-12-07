@@ -36,6 +36,7 @@ All responses follow a consistent JSON envelope:
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/products` | Public | Filter (`search`, `category`, `farm`, `season`, `featured`, `inStock`, `minPrice`, `maxPrice`), sort, and paginate |
+| `POST` | `/api/products/validate` | Public | Validate cart product IDs/slugs against live uncached inventory |
 | `GET` | `/api/products/:id` | Public | Get single produce item populated with farm details |
 | `POST` | `/api/products` | Admin | Create new produce item |
 | `PUT` | `/api/products/:id` | Admin | Update produce item |
@@ -52,12 +53,22 @@ All responses follow a consistent JSON envelope:
 ## Orders
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `POST` | `/api/orders` | Private | Place order (server-side pricing, atomic stock decrement) |
+| `POST` | `/api/orders` | Private | Place order (server-side pricing, optional `couponCode` re-validation, atomic stock/coupon updates) |
 | `GET` | `/api/orders/my` | Private | Get logged-in user's order history |
 | `GET` | `/api/orders/:id` | Owner / Admin | Get single order details |
 | `PATCH` | `/api/orders/:id/cancel` | Owner / Admin | Cancel order while in placed stage and restore stock |
 | `GET` | `/api/orders` | Admin | List all orders with revenue & status summary |
 | `PATCH` | `/api/orders/:id/status` | Admin | Update order status (restores stock when `cancelled`) |
+
+## Coupons
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/coupons/validate` | Private | Validate `{ code, cartTotal }` and return server-calculated discount amount |
+| `GET` | `/api/coupons/available` | Private | List active, non-expired coupons with per-user eligibility |
+| `GET` | `/api/coupons` | Admin | List all coupons (active, disabled, expired) |
+| `POST` | `/api/coupons` | Admin | Create a new discount coupon |
+| `PUT` | `/api/coupons/:id` | Admin | Update, enable, or disable a coupon |
+| `DELETE` | `/api/coupons/:id` | Admin | Delete a coupon |
 
 ## Admin Analytics
 | Method | Endpoint | Access | Description |

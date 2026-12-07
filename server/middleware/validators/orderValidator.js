@@ -32,6 +32,10 @@ const createOrderSchema = {
       phone: z.string().trim().min(6, 'Phone number is required').max(30),
     }),
     paymentMethod: z.enum(PAYMENT_METHODS).default('card'),
+    couponCode: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+      z.string().trim().max(40).optional()
+    ),
     notes: z.string().trim().max(500).optional().default(''),
   }),
 };

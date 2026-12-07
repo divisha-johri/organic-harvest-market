@@ -570,4 +570,159 @@ describe('GreenRoots REST API Integration Tests', () => {
       .delete(`/api/products/${inactiveId}`)
       .set('Authorization', `Bearer ${adminToken}`);
   });
+
+  it('Coupon system validates codes, enforces admin CRUD RBAC, recomputes server discount on orders, and rejects expired/invalid/used codes', async () => {
+    // Customer cannot access admin coupon list or create coupons
+    const custList = await request(app)
+      .get('/api/coupons')
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(custList.status, 403);
+
+    const custCreate = await request(app)
+      .post('/api/coupons')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'HACK99', discountType: 'percent', discountValue: 99 });
+    assert.equal(custCreate.status, 403);
+
+    // Seeded coupons are available
+    const availRes = await request(app)
+      .get('/api/coupons/available')
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(availRes.status, 200);
+    const codes = availRes.body.data.coupons.map((c) => c.code);
+    assert.ok(codes.includes('WELCOME10'));
+    assert.ok(codes.includes('FRESH50'));
+    assert.ok(codes.includes('ORGANIC20'));
+
+    // Valid coupon (WELCOME10: 10% off min 300, max 100)
+    const validRes = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'welcome10', cartTotal: 600 });
+    assert.equal(validRes.status, 200);
+    assert.equal(validRes.body.data.discountAmount, 60);
+
+    // Below minimum order amount fails cleanly with 400
+    const belowMinRes = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'WELCOME10', cartTotal: 200 });
+    assert.equal(belowMinRes.status, 400);
+    assert.match(belowMinRes.body.message, /minimum order/i);
+
+    // Unknown / invalid coupon code returns 400
+    const invalidRes = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'DOESNOTEXIST', cartTotal: 600 });
+    assert.equal(invalidRes.status, 400);
+    assert.match(invalidRes.body.message, /invalid coupon/i);
+
+    // Admin creates an expired coupon and an active high-value test coupon
+    const expiredCreate = await request(app)
+      .post('/api/coupons')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        code: 'OLDDEAL',
+        description: 'Expired promo',
+        discountType: 'flat',
+        discountValue: 40,
+        expiresAt: '2020-01-01T00:00:00.000Z',
+        isActive: true,
+      });
+    assert.equal(expiredCreate.status, 201);
+    const expiredId = expiredCreate.body.data.coupon._id;
+
+    const expiredValidate = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'OLDDEAL', cartTotal: 500 });
+    assert.equal(expiredValidate.status, 400);
+    assert.match(expiredValidate.body.message, /expired/i);
+
+    // Admin creates a flat coupon with perUserLimit=1, usageLimit=2, then places order with spoofed discountAmount
+    const promoProd = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Organic Saffron Gift Box',
+        description: 'Hand-harvested Kashmiri saffron box for coupon tests.',
+        category: 'Herbs',
+        price: 400,
+        unit: 'box',
+        stock: 10,
+        farm: seededFarmId,
+      });
+    assert.equal(promoProd.status, 201);
+    const promoProdId = promoProd.body.data.product._id;
+
+    const testCouponCreate = await request(app)
+      .post('/api/coupons')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        code: 'SPRING25',
+        description: '₹25 off orders of ₹300+',
+        discountType: 'flat',
+        discountValue: 25,
+        minOrderAmount: 300,
+        usageLimit: 2,
+        perUserLimit: 1,
+        isActive: true,
+      });
+    assert.equal(testCouponCreate.status, 201);
+    const testCouponId = testCouponCreate.body.data.coupon._id;
+
+    const orderWithCoupon = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: promoProdId, quantity: 1 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'card',
+        couponCode: 'spring25',
+        discountAmount: 399, // Must be ignored in favor of server-computed ₹25
+      });
+    assert.equal(orderWithCoupon.status, 201);
+    const createdOrder = orderWithCoupon.body.data.order;
+    assert.equal(createdOrder.couponCode, 'SPRING25');
+    assert.equal(createdOrder.discountAmount, 25);
+    assert.equal(createdOrder.totalPrice, 400 - 25 + 0 + 32); // itemsPrice 400, free shipping >= 50, tax 8% = 32
+
+    // Same user cannot redeem perUserLimit=1 coupon a second time
+    const reuseRes = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ code: 'SPRING25', cartTotal: 400 });
+    assert.equal(reuseRes.status, 400);
+    assert.match(reuseRes.body.message, /already used/i);
+
+    // Admin disables coupon -> validation fails
+    const disableRes = await request(app)
+      .put(`/api/coupons/${testCouponId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ isActive: false });
+    assert.equal(disableRes.status, 200);
+    assert.equal(disableRes.body.data.coupon.isActive, false);
+
+    const disabledValidate = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customer2Token}`)
+      .send({ code: 'SPRING25', cartTotal: 400 });
+    assert.equal(disabledValidate.status, 400);
+    assert.match(disabledValidate.body.message, /inactive/i);
+
+    // Cleanup test coupons & product
+    await Promise.all([
+      request(app).delete(`/api/coupons/${expiredId}`).set('Authorization', `Bearer ${adminToken}`),
+      request(app).delete(`/api/coupons/${testCouponId}`).set('Authorization', `Bearer ${adminToken}`),
+      request(app).delete(`/api/products/${promoProdId}`).set('Authorization', `Bearer ${adminToken}`),
+    ]);
+  });
 });

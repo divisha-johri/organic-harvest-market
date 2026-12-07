@@ -284,5 +284,43 @@
       "rating": 5,
       "comment": "Floral, thick, and unfiltered. My morning tea staple."
     }
+  ],
+  "coupons": [
+    {
+      "code": "WELCOME10",
+      "description": "10% off your first farm order (up to ₹100) on orders of ₹300+",
+      "discountType": "percent",
+      "discountValue": 10,
+      "minOrderAmount": 300,
+      "maxDiscount": 100,
+      "expiresInDays": 180,
+      "usageLimit": 500,
+      "perUserLimit": 1,
+      "isActive": true
+    },
+    {
+      "code": "FRESH50",
+      "description": "Flat ₹50 off fresh harvest crates above ₹500",
+      "discountType": "flat",
+      "discountValue": 50,
+      "minOrderAmount": 500,
+      "maxDiscount": null,
+      "expiresInDays": 180,
+      "usageLimit": 300,
+      "perUserLimit": 1,
+      "isActive": true
+    },
+    {
+      "code": "ORGANIC20",
+      "description": "20% off (up to ₹200) on organic baskets of ₹800+",
+      "discountType": "percent",
+      "discountValue": 20,
+      "minOrderAmount": 800,
+      "maxDiscount": 200,
+      "expiresInDays": 180,
+      "usageLimit": 200,
+      "perUserLimit": 1,
+      "isActive": true
+    }
   ]
 }

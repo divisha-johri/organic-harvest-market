@@ -82,6 +82,12 @@ export default function OrdersPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  {order.discountAmount > 0 && (
+                    <Badge variant="organic">
+                      Saved {formatCurrency(order.discountAmount)}
+                      {order.couponCode ? ` (${order.couponCode})` : ''}
+                    </Badge>
+                  )}
                   <Badge
                     variant={ORDER_STATUS_BADGE_VARIANT[order.status] || 'neutral'}
                     className="capitalize"

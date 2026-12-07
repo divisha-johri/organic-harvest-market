@@ -6,6 +6,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sprout,
+  Tag,
   Tractor,
   TrendingUp,
   Users,
@@ -19,6 +20,7 @@ import Button from '../components/Button';
 import AdminOrders from '../components/admin/AdminOrders';
 import AdminProducts from '../components/admin/AdminProducts';
 import AdminFarms from '../components/admin/AdminFarms';
+import AdminCoupons from '../components/admin/AdminCoupons';
 
 export default function AdminDashboardPage() {
   const { showToast } = useToast();
@@ -39,21 +41,24 @@ export default function AdminDashboardPage() {
   });
   const [products, setProducts] = useState([]);
   const [farms, setFarms] = useState([]);
+  const [coupons, setCoupons] = useState([]);
 
   const loadAdminData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [statsData, ordersRes, productsRes, farmsRes] = await Promise.all([
+      const [statsData, ordersRes, productsRes, farmsRes, couponsRes] = await Promise.all([
         getAdminStats(),
         api.get('/orders'),
         api.get('/products?limit=50&includeInactive=true'),
         api.get('/farms?includeInactive=true'),
+        api.get('/coupons'),
       ]);
       setStats(statsData);
       setOrders(ordersRes.data.data.orders || []);
       setProducts(productsRes.data.data.products || []);
       setFarms(farmsRes.data.data.farms || []);
+      setCoupons(couponsRes.data.data.coupons || []);
     } catch (err) {
       const message = getApiErrorMessage(err, 'Failed to load admin dashboard metrics.');
       setError(message);
@@ -270,6 +275,7 @@ export default function AdminDashboardPage() {
           { id: 'orders', label: 'Orders', icon: Package },
           { id: 'products', label: 'Produce Catalog', icon: Sprout },
           { id: 'farms', label: 'Partner Farms', icon: Tractor },
+          { id: 'coupons', label: 'Coupons', icon: Tag },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -295,6 +301,7 @@ export default function AdminDashboardPage() {
         <AdminProducts products={products} farms={farms} onChanged={loadAdminData} />
       )}
       {tab === 'farms' && <AdminFarms farms={farms} onChanged={loadAdminData} />}
+      {tab === 'coupons' && <AdminCoupons coupons={coupons} onChanged={loadAdminData} />}
     </div>
   );
 }

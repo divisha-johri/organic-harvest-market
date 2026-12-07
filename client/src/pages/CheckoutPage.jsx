@@ -1,7 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CreditCard, Truck, CheckCircle2 } from 'lucide-react';
-import api, { getApiErrorMessage } from '../services/api';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CreditCard,
+  Tag,
+  Truck,
+  CheckCircle2,
+  X,
+} from 'lucide-react';
+import api, {
+  getApiErrorMessage,
+  getAvailableCoupons,
+  validateCouponCode,
+} from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -39,11 +51,108 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState(null);
 
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponFeedback, setCouponFeedback] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [availableCoupons, setAvailableCoupons] = useState([]);
+
   useEffect(() => {
     validateCart({ showNotification: true });
     // Validate cart once whenever the checkout page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    getAvailableCoupons()
+      .then((list) => {
+        if (active) setAvailableCoupons(list);
+      })
+      .catch(() => {
+        if (active) setAvailableCoupons([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const applyCoupon = useCallback(
+    async (rawCode, currentSubtotal = subtotal) => {
+      const code = String(rawCode || '').trim().toUpperCase();
+      if (!code) {
+        setCouponFeedback({ type: 'error', message: 'Please enter a coupon code.' });
+        return;
+      }
+
+      setApplyingCoupon(true);
+      setCouponFeedback(null);
+      try {
+        const result = await validateCouponCode(code, currentSubtotal);
+        setCouponInput(result.coupon.code);
+        setAppliedCoupon({
+          ...result.coupon,
+          discountAmount: result.discountAmount,
+        });
+        setCouponFeedback({
+          type: 'success',
+          message: `Coupon "${result.coupon.code}" applied — you save ${formatCurrency(
+            result.discountAmount
+          )}!`,
+        });
+      } catch (err) {
+        const message = getApiErrorMessage(err, 'Invalid coupon code.');
+        setAppliedCoupon(null);
+        setCouponFeedback({ type: 'error', message });
+      } finally {
+        setApplyingCoupon(false);
+      }
+    },
+    [subtotal]
+  );
+
+  const handleRemoveCoupon = useCallback(() => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponFeedback(null);
+  }, []);
+
+  // Re-evaluate an applied coupon automatically if cart subtotal changes
+  useEffect(() => {
+    if (!appliedCoupon?.code) return;
+    if (subtotal <= 0) {
+      setAppliedCoupon(null);
+      setCouponFeedback(null);
+      return;
+    }
+
+    let active = true;
+    validateCouponCode(appliedCoupon.code, subtotal)
+      .then((result) => {
+        if (!active) return;
+        setAppliedCoupon({
+          ...result.coupon,
+          discountAmount: result.discountAmount,
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setAppliedCoupon(null);
+        setCouponFeedback({
+          type: 'error',
+          message: getApiErrorMessage(err, 'Applied coupon is no longer valid for this cart.'),
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotal]);
+
+  const discountAmount = appliedCoupon?.discountAmount || 0;
+  const finalTotal =
+    Math.round((Math.max(0, totalEstimate - discountAmount) + Number.EPSILON) * 100) / 100;
 
   if (items.length === 0) {
     return (
@@ -90,6 +199,7 @@ export default function CheckoutPage() {
         })),
         shippingAddress,
         paymentMethod,
+        ...(appliedCoupon?.code ? { couponCode: appliedCoupon.code } : {}),
         notes,
       };
       const { data } = await api.post('/orders', payload);
@@ -306,13 +416,135 @@ export default function CheckoutPage() {
             ))}
           </div>
 
+          {/* Coupon Box */}
+          <div className="border-t border-bark/10 dark:border-night-border pt-3 space-y-2.5">
+            <label
+              htmlFor="checkout-coupon-input"
+              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-forest-light dark:text-night-accent"
+            >
+              <Tag className="w-3.5 h-3.5" /> Promo Coupon
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                id="checkout-coupon-input"
+                type="text"
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyCoupon(couponInput);
+                  }
+                }}
+                placeholder="Enter code (e.g. WELCOME10)"
+                disabled={applyingCoupon}
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-xs font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40"
+              />
+              {appliedCoupon ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-200 dark:hover:bg-red-900/50 text-xs font-semibold transition shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" /> Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={applyingCoupon || !couponInput.trim()}
+                  onClick={() => applyCoupon(couponInput)}
+                  className="px-4 py-2 rounded-xl bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft text-xs font-semibold disabled:opacity-50 transition shrink-0"
+                >
+                  {applyingCoupon ? 'Checking...' : 'Apply'}
+                </button>
+              )}
+            </div>
+
+            {couponFeedback && (
+              <p
+                role="status"
+                className={`text-xs font-medium rounded-xl px-3 py-2 border ${
+                  couponFeedback.type === 'success'
+                    ? 'bg-sage-soft/50 border-sage/40 text-forest dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-night-accent'
+                    : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950/50 dark:border-red-800/70 dark:text-red-200'
+                }`}
+              >
+                {couponFeedback.message}
+              </p>
+            )}
+
+            {availableCoupons.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-semibold text-bark/65 dark:text-night-muted">
+                  Available Coupons (tap to apply):
+                </p>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                  {availableCoupons.map((c) => {
+                    const isApplied = appliedCoupon?.code === c.code;
+                    const belowMin = c.minOrderAmount > 0 && subtotal < c.minOrderAmount;
+                    return (
+                      <button
+                        key={c._id || c.code}
+                        type="button"
+                        disabled={applyingCoupon || c.alreadyUsed}
+                        onClick={() => applyCoupon(c.code)}
+                        className={`w-full text-left p-2.5 rounded-xl border text-xs transition ${
+                          isApplied
+                            ? 'border-forest bg-sage-soft/50 dark:border-night-accent dark:bg-emerald-950/60'
+                            : c.alreadyUsed
+                              ? 'border-bark/10 bg-linen/50 opacity-55 cursor-not-allowed dark:border-night-border dark:bg-night-bg/60'
+                              : 'border-bark/15 bg-cream/60 hover:bg-linen dark:border-night-border dark:bg-night-elevated/70 dark:hover:bg-night-elevated'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold tracking-wide text-forest dark:text-night-accent">
+                            {c.code}
+                          </span>
+                          <span className="text-[11px] font-semibold text-harvest dark:text-amber-300">
+                            {c.alreadyUsed
+                              ? 'Already used'
+                              : isApplied
+                                ? 'Applied'
+                                : c.discountType === 'percent'
+                                  ? `${c.discountValue}% off${
+                                      c.maxDiscount ? ` (max ${formatCurrency(c.maxDiscount)})` : ''
+                                    }`
+                                  : `${formatCurrency(c.discountValue)} off`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-bark/70 dark:text-night-muted mt-0.5">
+                          {c.description ||
+                            (c.minOrderAmount > 0
+                              ? `Min order ${formatCurrency(c.minOrderAmount)}`
+                              : 'No minimum order')}
+                          {belowMin && !c.alreadyUsed
+                            ? ` · Add ${formatCurrency(c.minOrderAmount - subtotal)} more`
+                            : ''}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="border-t border-bark/10 dark:border-night-border pt-3 space-y-2 text-sm">
             <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Subtotal</span>
               <span>{formatCurrency(subtotal)}</span>
             </div>
+            <div className="flex justify-between text-forest-light dark:text-night-accent font-medium">
+              <span>
+                Discount{appliedCoupon?.code ? ` (${appliedCoupon.code})` : ''}
+              </span>
+              <span>
+                {discountAmount > 0 ? `-${formatCurrency(discountAmount)}` : formatCurrency(0)}
+              </span>
+            </div>
             <div className="flex justify-between text-bark/75 dark:text-night-muted">
-              <span>Delivery</span>
+              <span>Shipping Fee</span>
               <span>{shippingEstimate === 0 ? 'Free' : formatCurrency(shippingEstimate)}</span>
             </div>
             <div className="flex justify-between text-bark/75 dark:text-night-muted">
@@ -321,7 +553,7 @@ export default function CheckoutPage() {
             </div>
             <div className="border-t border-bark/10 dark:border-night-border pt-2.5 flex justify-between font-bold text-base text-forest dark:text-night-text">
               <span>Total</span>
-              <span>{formatCurrency(totalEstimate)}</span>
+              <span>{formatCurrency(finalTotal)}</span>
             </div>
           </div>
 

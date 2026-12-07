@@ -11,6 +11,7 @@ const authRoutes = require('./routes/authRoutes');
 const farmRoutes = require('./routes/farmRoutes');
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const couponRoutes = require('./routes/couponRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { productReviewRouter, reviewRouter } = require('./routes/reviewRoutes');
 const { sendResponse } = require('./utils/apiResponse');
@@ -99,6 +100,7 @@ app.use('/api/products/:id/reviews', productReviewRouter);
 app.use('/api/products', productRoutes);
 app.use('/api/reviews', reviewRouter);
 app.use('/api/orders', orderRoutes);
+app.use('/api/coupons', couponRoutes);
 app.use('/api/admin', adminRoutes);
 
 // 404 & centralized error handling

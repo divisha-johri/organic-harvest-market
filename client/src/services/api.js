@@ -120,4 +120,14 @@ export async function validateCartProducts(productIds) {
   return data.data.products || [];
 }
 
+export async function validateCouponCode(code, cartTotal) {
+  const { data } = await api.post('/coupons/validate', { code, cartTotal });
+  return data.data;
+}
+
+export async function getAvailableCoupons() {
+  const { data } = await api.get('/coupons/available');
+  return data.data.coupons || [];
+}
+
 export default api;

@@ -237,6 +237,14 @@ export default function OrderDetailPage() {
               <span>Items Subtotal</span>
               <span>{formatCurrency(order.itemsPrice)}</span>
             </div>
+            {order.discountAmount > 0 && (
+              <div className="flex justify-between text-forest-light dark:text-night-accent font-medium">
+                <span>
+                  Coupon Discount{order.couponCode ? ` (${order.couponCode})` : ''}
+                </span>
+                <span>-{formatCurrency(order.discountAmount)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Farm Delivery</span>
               <span>

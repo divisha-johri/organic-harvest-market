@@ -1,7 +1,9 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
+const Coupon = require('../models/Coupon');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const { evaluateCouponForUser } = require('./couponController');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
@@ -35,7 +37,7 @@ function roundCurrency(value) {
  * @access  Private
  */
 const createOrder = asyncHandler(async (req, res, next) => {
-  const { items, shippingAddress, paymentMethod, notes } = req.body;
+  const { items, shippingAddress, paymentMethod, couponCode, notes } = req.body;
 
   // Consolidate duplicate product identifiers (supports _id, id, productId, or slug)
   const requestedByKey = new Map();
@@ -137,6 +139,7 @@ const createOrder = asyncHandler(async (req, res, next) => {
   }
 
   const decremented = [];
+  let appliedCouponId = null;
 
   try {
     const orderItems = [];
@@ -175,9 +178,41 @@ const createOrder = asyncHandler(async (req, res, next) => {
     }
 
     itemsPrice = roundCurrency(itemsPrice);
+
+    // Re-validate and recompute any coupon server-side (never trust client discount values)
+    let appliedCouponCode = null;
+    let discountAmount = 0;
+    if (couponCode) {
+      const { coupon, discountAmount: computedDiscount } = await evaluateCouponForUser({
+        code: couponCode,
+        orderSubtotal: itemsPrice,
+        userId: req.user._id,
+      });
+
+      const usageFilter = { _id: coupon._id, isActive: true };
+      if (coupon.usageLimit !== null && coupon.usageLimit !== undefined) {
+        usageFilter.usedCount = { $lt: coupon.usageLimit };
+      }
+
+      const incrementedCoupon = await Coupon.findOneAndUpdate(
+        usageFilter,
+        { $inc: { usedCount: 1 } },
+        { new: true }
+      );
+      if (!incrementedCoupon) {
+        throw new AppError(`Coupon "${coupon.code}" has reached its usage limit.`, 409);
+      }
+
+      appliedCouponId = incrementedCoupon._id;
+      appliedCouponCode = incrementedCoupon.code;
+      discountAmount = computedDiscount;
+    }
+
     const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
     const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
-    const totalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
+    const totalPrice = roundCurrency(
+      Math.max(0, itemsPrice - discountAmount + shippingPrice + taxPrice)
+    );
 
     const order = await Order.create({
       orderNumber: generateOrderNumber(),
@@ -187,6 +222,8 @@ const createOrder = asyncHandler(async (req, res, next) => {
       paymentMethod,
       paymentStatus: paymentMethod === 'card' ? 'paid' : 'pending',
       itemsPrice,
+      couponCode: appliedCouponCode,
+      discountAmount,
       shippingPrice,
       taxPrice,
       totalPrice,
@@ -197,13 +234,25 @@ const createOrder = asyncHandler(async (req, res, next) => {
     invalidateCachePrefixes('products:');
     return sendResponse(res, 201, true, 'Order placed successfully', { order });
   } catch (err) {
-    // Roll back stock decrements if a subsequent item or order creation fails
+    // Roll back stock decrements and coupon count if order creation fails
+    const rollbacks = [];
     if (decremented.length > 0) {
-      await Promise.all(
-        decremented.map(({ productId, quantity }) =>
+      rollbacks.push(
+        ...decremented.map(({ productId, quantity }) =>
           Product.updateOne({ _id: productId }, { $inc: { stock: quantity } })
         )
       );
+    }
+    if (appliedCouponId) {
+      rollbacks.push(
+        Coupon.updateOne(
+          { _id: appliedCouponId, usedCount: { $gte: 1 } },
+          { $inc: { usedCount: -1 } }
+        )
+      );
+    }
+    if (rollbacks.length > 0) {
+      await Promise.all(rollbacks);
     }
     return next(err);
   }
@@ -310,11 +359,18 @@ const CANCELLABLE_STATUSES = new Set(['pending', 'confirmed', 'placed']);
  * Restores inventory stock for all items in a cancelled order.
  */
 async function restoreOrderStock(order) {
-  await Promise.all(
-    order.items.map((item) =>
-      Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
-    )
+  const ops = order.items.map((item) =>
+    Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })
   );
+  if (order.couponCode) {
+    ops.push(
+      Coupon.updateOne(
+        { code: order.couponCode, usedCount: { $gte: 1 } },
+        { $inc: { usedCount: -1 } }
+      )
+    );
+  }
+  await Promise.all(ops);
   invalidateCachePrefixes('products:');
 }
 
