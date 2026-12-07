@@ -3,6 +3,8 @@ import axios from 'axios';
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 const TOKEN_STORAGE_KEY = 'greenroots_token';
 
+export const SERVER_STARTING_MESSAGE = 'Server is starting, retrying...';
+
 /**
  * Shared Axios instance configured with VITE_API_URL and cookie/Bearer auth support.
  */
@@ -39,9 +41,25 @@ api.interceptors.response.use(
 );
 
 /**
+ * Returns true when the API is unreachable or the Vite dev proxy cannot reach Express yet.
+ */
+export function isServerUnreachableError(err) {
+  if (!err?.response) return true;
+  const { status, data } = err.response;
+  if ([502, 503, 504].includes(status)) return true;
+  if (status === 500 && (typeof data !== 'object' || data === null || !('success' in data))) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Extracts a human-readable error message from standardized { success, message, data } responses.
  */
 export function getApiErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
+  if (isServerUnreachableError(err)) {
+    return SERVER_STARTING_MESSAGE;
+  }
   const responseData = err?.response?.data;
   if (responseData?.data?.errors?.length) {
     return responseData.data.errors.map((e) => e.message).join(' ');

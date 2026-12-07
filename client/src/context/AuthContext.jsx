@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api, { setStoredToken } from '../services/api';
+import api, { isServerUnreachableError, setStoredToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -11,10 +11,17 @@ export function AuthProvider({ children }) {
     try {
       const { data } = await api.get('/auth/me');
       setUser(data.data.user);
-    } catch {
+      setLoading(false);
+    } catch (err) {
+      if (isServerUnreachableError(err)) {
+        // Keep token and retry silently if API is still warming up
+        setTimeout(() => {
+          loadCurrentUser();
+        }, 3000);
+        return;
+      }
       setUser(null);
       setStoredToken(null);
-    } finally {
       setLoading(false);
     }
   }, []);

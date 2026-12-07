@@ -4,11 +4,22 @@
   "private": true,
   "description": "GreenRoots - Direct-from-farm organic produce e-commerce monorepo",
   "scripts": {
+    "predev": "kill-port 5000 5173",
+    "dev": "concurrently --kill-others-on-fail --names \"SERVER,CLIENT\" --prefix-colors \"green,cyan\" \"npm run dev:server\" \"wait-on http://localhost:5000/api/health && npm run dev:client\"",
+    "prestart": "kill-port 5000 5173",
+    "start": "concurrently --kill-others-on-fail --names \"SERVER,CLIENT\" --prefix-colors \"green,cyan\" \"npm run dev:server\" \"wait-on http://localhost:5000/api/health && npm run dev:client\"",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "start:server": "npm --prefix server start",
     "build:client": "npm --prefix client run build",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "stop": "kill-port 5000 5173",
     "seed": "node database/seeds/seed.js",
     "test:server": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "kill-port": "^2.0.1",
+    "wait-on": "^8.0.2"
   }
 }

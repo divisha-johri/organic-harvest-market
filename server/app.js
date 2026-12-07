@@ -27,12 +27,22 @@ const REQUEST_TIMEOUT_MS = 15000;
 
 const app = express();
 
+const ALLOWED_ORIGINS = Array.from(
+  new Set([env.clientUrl, 'http://localhost:5173'].filter(Boolean))
+);
+
 // Security, compression, and request parsing middleware
 app.use(helmet());
 app.use(compression());
 app.use(
   cors({
-    origin: env.clientUrl,
+    origin(origin, callback) {
+      // Allow same-origin/CLI tools (no Origin header) and configured frontend origins
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   })
 );

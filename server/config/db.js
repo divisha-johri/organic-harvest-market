@@ -1,4 +1,13 @@
+const path = require('path');
+const dotenv = require('dotenv');
 const mongoose = require('mongoose');
+
+// Ensure server/.env is loaded before reading MONGODB_URI (preserve overrides in test mode)
+dotenv.config({
+  path: path.resolve(__dirname, '../.env'),
+  override: process.env.NODE_ENV !== 'test',
+});
+
 const env = require('./env');
 
 let memoryServer = null;
@@ -7,11 +16,18 @@ let reconnectTimer = null;
 let lastUri = null;
 let listenersAttached = false;
 
+const INITIAL_CONNECT_ATTEMPTS = 3;
+const INITIAL_RETRY_DELAY_MS = 5000;
+
 const MONGO_OPTIONS = {
   maxPoolSize: 20,
-  serverSelectionTimeoutMS: 5000,
-  socketTimeoutMS: 45000,
+  serverSelectionTimeoutMS: 20000,
+  connectTimeoutMS: 20000,
 };
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function attachConnectionListeners() {
   if (listenersAttached) return;
@@ -30,7 +46,7 @@ function attachConnectionListeners() {
   });
 
   mongoose.connection.on('disconnected', () => {
-    if (isShuttingDown || env.nodeEnv === 'test' || memoryServer || !lastUri) {
+    if (isShuttingDown || process.env.NODE_ENV === 'test' || memoryServer || !lastUri) {
       return;
     }
     console.warn('[DB] Mongoose disconnected. Scheduling reconnect in 5s...');
@@ -47,14 +63,14 @@ function attachConnectionListeners() {
 }
 
 /**
- * Connects Mongoose to MONGODB_URI from server/.env with connection pooling.
- * Falls back to an ephemeral in-memory MongoDB instance only when MONGODB_URI is empty
- * (or when NODE_ENV === 'test').
+ * Connects Mongoose to MONGODB_URI from server/.env with connection pooling
+ * and 3 initial retry attempts (5s apart). Falls back to ephemeral in-memory
+ * MongoDB only when MONGODB_URI is empty (or when NODE_ENV === 'test').
  */
 async function connectDB() {
   isShuttingDown = false;
-  let uri = env.mongodbUri;
-  const usingMemoryFallback = env.nodeEnv === 'test' || !uri;
+  let uri = (process.env.MONGODB_URI || env.mongodbUri || '').trim();
+  const usingMemoryFallback = process.env.NODE_ENV === 'test' || !uri;
 
   if (usingMemoryFallback) {
     const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -67,11 +83,34 @@ async function connectDB() {
 
   lastUri = uri;
   mongoose.set('strictQuery', true);
-  attachConnectionListeners();
 
-  const conn = await mongoose.connect(uri, MONGO_OPTIONS);
-  console.log(`[DB] Connected: ${conn.connection.host}/${conn.connection.name} (maxPoolSize=${MONGO_OPTIONS.maxPoolSize})`);
-  return { conn, isInMemory: usingMemoryFallback };
+  const maxAttempts = usingMemoryFallback ? 1 : INITIAL_CONNECT_ATTEMPTS;
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const conn = await mongoose.connect(uri, MONGO_OPTIONS);
+      attachConnectionListeners();
+      console.log(
+        `[DB] Connected: ${conn.connection.host}/${conn.connection.name} (maxPoolSize=${MONGO_OPTIONS.maxPoolSize})`
+      );
+      return { conn, isInMemory: usingMemoryFallback };
+    } catch (err) {
+      lastError = err;
+      await mongoose.disconnect().catch(() => {});
+      if (attempt < maxAttempts) {
+        console.warn(
+          `[DB] Connection attempt ${attempt}/${maxAttempts} failed (${err.message}). Retrying in ${INITIAL_RETRY_DELAY_MS / 1000}s...`
+        );
+        await sleep(INITIAL_RETRY_DELAY_MS);
+      }
+    }
+  }
+
+  console.error(
+    `[DB] Could not connect to MongoDB Atlas/server after ${maxAttempts} attempts. Check MONGODB_URI in server/.env and your Atlas Network Access IP allow-list.`
+  );
+  throw lastError;
 }
 
 /**

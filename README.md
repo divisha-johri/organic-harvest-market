@@ -4,27 +4,61 @@ GreenRoots is a full-stack farm-to-table e-commerce platform where customers bro
 
 ---
 
+## Screenshots
+
+> Add your UI screenshots (`.png`, `.jpg`, `.webp`) to `docs/screenshots/` and embed them below. *(No image files currently exist in `docs/screenshots/`.)*
+
+<!-- Example once screenshots are added to docs/screenshots/:
+![Home Page](docs/screenshots/home.png)
+![Harvest Market](docs/screenshots/shop.png)
+![Admin Dashboard](docs/screenshots/admin.png)
+-->
+
+---
+
+## Demo Video
+
+- [Watch GreenRoots Demo Video (Placeholder — replace with recording URL)](https://example.com/greenroots-demo-video)
+
+---
+
+## Demo Credentials
+
+When seeded with the local development `.env` configuration (`npm run seed` or automatic in-memory fallback):
+
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| **Admin** | `admin@greenroots.farm` | `GreenRootsAdmin!2026` | Accesses `/admin` analytics, product/farm CRUD, and all order status updates |
+| **Customer** | `clara@example.com` | `FreshHarvest!2026` | Places orders, cancels placed orders, and writes/edits/deletes own reviews |
+
+In development mode (`import.meta.env.DEV`), `/login` also renders one-click **Demo Customer** and **Demo Admin** buttons using `VITE_DEMO_*` values from `client/.env`. *(Always rotate these credentials before seeding any staging or production database.)*
+
+---
+
 ## Features
 
 ### Customer Storefront
-- **Browse & Discover**: Featured harvests, seasonal aisles, partner farm directory (`/farms`), and debounced URL-synced filtering by search query, category, farm, season, min/max price, sorting, and pagination (`/shop`).
-- **Product Details & Reviews**: Origin farm details, harvest dates, stock availability, reusable star ratings, paginated customer reviews, and logged-in create/edit/delete review controls (`/products/:id`).
-- **Basket & Checkout**: Persistent cart (`localStorage`) with automatic free-delivery calculation over \$50, shipping address checkout, and Card or Cash on Delivery payment options (`/cart`, `/checkout`).
+- **Browse & Discover**: Featured harvests, seasonal aisles, partner farm directory (`/farms`), and debounced URL-synced filtering by search query, category, farm, season, min/max price (`₹`), sorting, and pagination (`/shop`).
+- **Product Details & Reviews**: Origin farm details, harvest dates, stock availability, reusable star ratings (`Rating`), paginated customer reviews, and logged-in create/edit/delete review controls (`/products/:id`).
+- **Basket & Checkout**: Persistent cart (`localStorage`) displaying Indian Rupee (`₹`) prices with unit labels, automatic free-delivery calculation over `₹50`, shipping address checkout, and Card or Cash on Delivery payment options (`/cart`, `/checkout`).
 - **Order Tracking & Cancellation**: Confirmation receipt (`/order-success/:id`), order history (`/orders`), full order detail with 4-stage timeline (`Placed → Packed → Shipped → Delivered`) and self-service cancellation with automatic stock restoration while in the placed stage (`/orders/:id`).
-- **Authentication & Profile**: JWT authentication (`httpOnly` cookie + `Bearer` token), bcrypt password hashing, and editable default delivery profile (`/register`, `/login`, `/profile`).
+- **Authentication & Profile**: JWT authentication (`httpOnly` cookie + `Bearer` token), password visibility toggles on `/login` and `/register`, and editable default delivery profile (`/profile`).
 
 ### Admin Operations Console (`/admin`)
 - **Aggregated Analytics**: Dedicated `GET /api/admin/stats` MongoDB aggregation dashboard showing gross revenue, order counts by status, customer/product totals, 7-day daily revenue bar chart, low-stock alerts (`stock <= 10`), and top 5 best-selling produce items.
 - **Catalog, Farm & Order Management**: Modular `AdminOrders`, `AdminProducts`, and `AdminFarms` consoles supporting full produce and farm CRUD (with delete confirmation modals) and order fulfillment status updates.
+
+### High-Traffic Resilience
+- Response gzip `compression`, `15s` request timeouts, `60s` `node-cache` on public read routes (auto-invalidated on mutations), Mongoose connection pooling (`maxPoolSize: 20`) with automatic reconnects, MongoDB indexes, atomic stock updates (`$inc` with `stock >= quantity`), and graceful `SIGTERM`/`SIGINT`/fatal-error shutdown.
 
 ---
 
 ## Tech Stack
 
 - **Frontend:** React 18, Vite, Tailwind CSS, React Router v7, Axios, Lucide React
-- **Backend:** Node.js, Express (MVC), Mongoose, Zod validation, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `cors`, `morgan`, `cookie-parser`
-- **Database:** MongoDB (with optional `mongodb-memory-server` mode for zero-setup local development & automated tests)
-- **Testing:** Node.js built-in test runner (`node --test`) + Supertest
+- **Backend:** Node.js, Express (MVC), Mongoose, Zod validation, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `cors`, `compression`, `node-cache`, `morgan`, `cookie-parser`
+- **Database:** MongoDB / MongoDB Atlas (with automatic `mongodb-memory-server` fallback when `MONGODB_URI` is empty or `NODE_ENV=test`)
+- **Testing & Load Testing:** Node.js built-in test runner (`node --test`), Supertest, Autocannon
 
 ---
 
@@ -35,23 +69,23 @@ greenroots/
 ├── client/                  # React 18 + Vite + Tailwind CSS SPA
 │   └── src/
 │       ├── assets/          # Brand SVG assets
-│       ├── components/      # Reusable UI (Button, Badge, Modal, Rating, ErrorBoundary, ErrorState, AdminRoute)
+│       ├── components/      # Button, Badge, Modal, Rating, ErrorBoundary, ErrorState, ProtectedRoute, AdminRoute
 │       │   └── admin/       # AdminOrders, AdminProducts, AdminFarms
 │       ├── context/         # AuthContext, CartContext, ToastContext
 │       ├── hooks/           # useDebounce
 │       ├── pages/           # Home, Shop, ProductDetail, Farms, Cart, Checkout, OrderSuccess, Orders, OrderDetail, Profile, Login, Register, AdminDashboard, NotFound
 │       ├── services/        # Axios instance (VITE_API_URL) + API helpers
-│       └── utils/           # Currency & date formatters
+│       └── utils/           # INR formatCurrency & formatDate
 ├── server/                  # Express MVC REST API
-│   ├── config/              # Env validation & Mongoose DB connection
+│   ├── config/              # Env validation & Mongoose connection pool
 │   ├── controllers/         # auth, farm, product, review, order, admin controllers
 │   ├── middleware/          # protect/authorize, Zod validate, central errorHandler
 │   │   └── validators/      # Zod request schemas
 │   ├── models/              # User, Farm, Product, Review, Order
 │   ├── routes/              # Domain Express routers
-│   ├── tests/               # Supertest API integration tests
-│   ├── utils/               # apiResponse, appError, asyncHandler, jwt, slugify
-│   ├── app.js               # Express app wiring & /api/health
+│   ├── tests/               # Supertest integration tests (api.test.js) & autocannon (load.js)
+│   ├── utils/               # apiResponse, appError, asyncHandler, cache, jwt, slugify
+│   ├── app.js               # Express app wiring, compression, timeouts & /api/health
 │   └── server.js            # HTTP server & graceful shutdown
 ├── database/
 │   ├── seeds/               # sampleData.json + seed.js / seedData.js
@@ -68,51 +102,61 @@ greenroots/
 ## Local Setup
 
 ### 1. Configure Environment Variables
-Copy the example files and update secrets as needed:
+Copy the example files and fill in your values:
 - `server/.env.example` → `server/.env`
 - `client/.env.example` → `client/.env`
 
 #### Server (`server/.env`)
-| Variable | Description | Example |
-|---|---|---|
-| `NODE_ENV` | Runtime environment | `development` |
-| `PORT` | Express listen port | `5000` |
-| `MONGODB_URI` | MongoDB Atlas or local connection string (falls back to in-memory if empty) | `mongodb+srv://<username>:<password>@<cluster-host>/greenroots` |
-| `JWT_SECRET` | Secret for signing JWTs | `replace_with_strong_random_secret` |
-| `JWT_EXPIRES_IN` | Token lifetime | `7d` |
-| `CLIENT_URL` | Allowed CORS frontend origin | `http://localhost:5173` |
-| `SEED_ADMIN_EMAIL` | Optional seeded admin email | `admin@greenroots.farm` |
-| `SEED_ADMIN_PASSWORD` | Optional seeded admin password | `replace_with_admin_password` |
-| `SEED_CUSTOMER_EMAIL` | Optional seeded customer email | `clara@example.com` |
-| `SEED_CUSTOMER_PASSWORD` | Optional seeded customer password | `replace_with_customer_password` |
+| Variable | Required | Description | Example |
+|---|---|---|---|
+| `NODE_ENV` | No | Runtime environment (`development`, `production`, `test`) | `development` |
+| `PORT` | No | Express listen port | `5000` |
+| `MONGODB_URI` | Prod: Yes | MongoDB Atlas or local URI (empty triggers ephemeral in-memory DB) | `mongodb+srv://<username>:<password>@<cluster-host>/greenroots?retryWrites=true&w=majority` |
+| `JWT_SECRET` | Yes | Secret key used to sign/verify JWTs | `replace_with_a_long_random_secret_string` |
+| `JWT_EXPIRES_IN` | No | JWT expiration duration | `7d` |
+| `CLIENT_URL` | No | Allowed CORS frontend origin | `http://localhost:5173` |
+| `SEED_ADMIN_EMAIL` | No | Admin email created by `npm run seed` | `admin@greenroots.farm` |
+| `SEED_ADMIN_PASSWORD` | No | Admin password created by `npm run seed` | `replace_with_admin_password` |
+| `SEED_CUSTOMER_EMAIL` | No | Customer email created by `npm run seed` | `clara@example.com` |
+| `SEED_CUSTOMER_PASSWORD` | No | Customer password created by `npm run seed` | `replace_with_customer_password` |
 
 #### Client (`client/.env`)
-| Variable | Description | Example |
-|---|---|---|
-| `VITE_API_URL` | API base URL (`/api` uses Vite dev proxy) | `/api` |
+| Variable | Required | Description | Example |
+|---|---|---|---|
+| `VITE_API_URL` | No | API base URL (defaults to `/api` via Vite dev proxy) | `/api` |
+| `VITE_DEMO_ADMIN_EMAIL` | No | Dev-only admin email for `/login` quick demo button | `admin@greenroots.farm` |
+| `VITE_DEMO_ADMIN_PASSWORD` | No | Dev-only admin password for `/login` quick demo button | `replace_with_dev_admin_password` |
+| `VITE_DEMO_CUSTOMER_EMAIL` | No | Dev-only customer email for `/login` quick demo button | `clara@example.com` |
+| `VITE_DEMO_CUSTOMER_PASSWORD` | No | Dev-only customer password for `/login` quick demo button | `replace_with_dev_customer_password` |
 
 ### 2. Install Dependencies
 ```bash
-npm --prefix server install
-npm --prefix client install
+npm run install:all
 ```
 
-### 3. Seed Database (for persistent MongoDB / Atlas)
+### 3. Seed Database (for MongoDB / Atlas)
 ```bash
 npm run seed
 ```
-*(When `MONGODB_URI` in `server/.env` is empty, `server.js` automatically falls back to ephemeral in-memory MongoDB and seeds sample data on startup.)*
+*(When `MONGODB_URI` in `server/.env` is empty, `server.js` falls back to ephemeral in-memory MongoDB and seeds sample data automatically on startup.)*
 
-### 4. Run Development Servers & Tests
+### 4. Run Servers, Tests & Load Benchmark
 ```bash
-# Backend API with nodemon (http://localhost:5000)
-npm run dev:server
+# Start backend first, wait for /api/health, then start Vite frontend (one command)
+npm run dev
 
-# Frontend Vite dev server (http://localhost:5173)
+# Stop processes on ports 5000 & 5173
+npm run stop
+
+# Or run individually:
+npm run dev:server
 npm run dev:client
 
-# Backend integration tests
+# Backend API integration tests (10 tests)
 npm run test:server
+
+# Autocannon load test (with backend running on port 5000)
+npm --prefix server run load
 
 # Frontend production build
 npm run build:client
@@ -120,29 +164,49 @@ npm run build:client
 
 ---
 
-## Demo Credentials (Local Dev Seed)
+## Security
 
-When seeded with the local development `.env` values in `server/.env`:
-- **Admin:** `admin@greenroots.farm` / `GreenRootsAdmin!2026`
-- **Customer:** `clara@example.com` / `FreshHarvest!2026`
-
-*(Change these credentials before seeding any staging or production database.)*
+- **Password Hashing:** User passwords are salted and hashed with `bcryptjs` (`12` rounds) in `User.js` `pre('save')` hook and excluded from queries by default (`select: false`).
+- **Authentication & Session Handling:** JWTs are issued in both `httpOnly` cookies (`greenroots_token`, `sameSite: 'strict'` and `secure: true` in production) and Bearer tokens. Client Axios interceptors clear tokens and reset auth state automatically on `401` responses.
+- **Role-Based & Ownership Authorization:** Public registration always assigns `role: 'customer'`. Admin routes enforce `protect` + `authorize('admin')` on the backend and `AdminRoute` on the frontend; orders and reviews verify resource ownership or admin role.
+- **Input Validation & Error Responses:** Every request body, query, and route parameter is validated against Zod schemas (`validateMiddleware.js`), with standardized `{ success, message, data }` error envelopes via `errorMiddleware.js`.
+- **Transport & Concurrency Safeguards:** Configured `helmet` security headers, origin-restricted `cors` (`CLIENT_URL`), `1mb` JSON payload limit, `15s` request timeouts, atomic inventory decrements (`stock >= quantity`) preventing negative stock, and `.gitignore` exclusions for all `.env` files.
 
 ---
 
 ## API Overview
 
-All responses return `{ success, message, data }`. See [docs/api.md](docs/api.md) for full details.
+All endpoints return `{ success, message, data }`. See [docs/api.md](docs/api.md) for detailed query parameters and payloads.
 
-| Group | Endpoints | Access |
-|---|---|---|
-| **Health** | `GET /api/health` | Public |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `PUT /api/auth/profile` | Public / Private |
-| **Farms** | `GET /api/farms`, `GET /api/farms/:id`, `POST /api/farms`, `PUT /api/farms/:id`, `DELETE /api/farms/:id` | Public / Admin |
-| **Products** | `GET /api/products`, `GET /api/products/:id`, `POST /api/products`, `PUT /api/products/:id`, `DELETE /api/products/:id` | Public / Admin |
-| **Reviews** | `GET /api/products/:id/reviews`, `POST /api/products/:id/reviews`, `PUT /api/reviews/:id`, `DELETE /api/reviews/:id` | Public / Owner / Admin |
-| **Orders** | `POST /api/orders`, `GET /api/orders/my`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel`, `GET /api/orders`, `PATCH /api/orders/:id/status` | Private / Owner / Admin |
-| **Admin** | `GET /api/admin/stats` | Admin |
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Server & MongoDB connection health check |
+| `POST` | `/api/auth/register` | Public | Register a new `customer` account |
+| `POST` | `/api/auth/login` | Public | Authenticate user and issue JWT cookie + token |
+| `POST` | `/api/auth/logout` | Public | Clear authentication cookie |
+| `GET` | `/api/auth/me` | Private | Get authenticated user's profile |
+| `PUT` | `/api/auth/profile` | Private | Update name, phone, and default shipping address |
+| `GET` | `/api/farms` | Public | List active farms with product counts (cached 60s, max 50/page) |
+| `GET` | `/api/farms/:id` | Public | Get single farm and its active produce (cached 60s) |
+| `POST` | `/api/farms` | Admin | Create a partner farm |
+| `PUT` | `/api/farms/:id` | Admin | Update partner farm details |
+| `DELETE` | `/api/farms/:id` | Admin | Delete farm (blocked with `409` if products are linked) |
+| `GET` | `/api/products` | Public | Filter (`search`, `category`, `farm`, `season`, `minPrice`, `maxPrice`), sort, paginate (cached 60s, max 50/page) |
+| `GET` | `/api/products/:id` | Public | Get single produce item with origin farm details (cached 60s) |
+| `POST` | `/api/products` | Admin | Create produce listing |
+| `PUT` | `/api/products/:id` | Admin | Update produce listing |
+| `DELETE` | `/api/products/:id` | Admin | Delete produce listing |
+| `GET` | `/api/products/:id/reviews` | Public | Paginated reviews and rating summary for a product |
+| `POST` | `/api/products/:id/reviews` | Private | Submit review (`1–5` stars, max `500` chars; one per user per product) |
+| `PUT` | `/api/reviews/:id` | Owner / Admin | Edit review and recalculate product rating |
+| `DELETE` | `/api/reviews/:id` | Owner / Admin | Delete review and recalculate product rating |
+| `POST` | `/api/orders` | Private | Place order (server-side pricing, atomic stock decrement) |
+| `GET` | `/api/orders/my` | Private | Get logged-in user's paginated orders |
+| `GET` | `/api/orders/:id` | Owner / Admin | Get full order details |
+| `PATCH` | `/api/orders/:id/cancel` | Owner / Admin | Cancel placed order (`pending`/`confirmed`) and restore stock |
+| `GET` | `/api/orders` | Admin | List all orders (paginated, max 50/page) |
+| `PATCH` | `/api/orders/:id/status` | Admin | Update order status (restores stock when `cancelled`) |
+| `GET` | `/api/admin/stats` | Admin | Aggregated revenue, status counts, customer/product counts, low-stock alerts, 7-day revenue series, and top 5 products |
 
 ---
 

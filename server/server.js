@@ -57,8 +57,18 @@ async function startServer() {
     server = app.listen(env.port, () => {
       console.log(`[Server] GreenRoots API running on http://localhost:${env.port} (${env.nodeEnv})`);
     });
+
+    server.on('error', async (err) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`Port ${env.port} is in use. Run npm run stop, then npm run dev`);
+        await disconnectDB().catch(() => {});
+        process.exit(1);
+      }
+      console.error('[Server] HTTP server error:', err);
+      gracefulShutdown('serverError', 1);
+    });
   } catch (err) {
-    console.error('[Server] Startup failure:', err);
+    console.error('[Server] Startup failure:', err.message);
     await disconnectDB().catch(() => {});
     process.exit(1);
   }
