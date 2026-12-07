@@ -112,13 +112,28 @@ async function seedDatabase({ clearExisting = false } = {}) {
         email: adminEmail,
         password: adminPassword,
         role: 'admin',
-        phone: '555-0101',
+        phone: '9829010101',
         address: {
-          street: '420 Willow Creek Rd',
-          city: 'Sonoma',
-          state: 'CA',
-          postalCode: '95476',
+          street: '420 Willow Creek Farm Rd',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          postalCode: '302001',
         },
+        addresses: [
+          {
+            fullName: 'Elena Vance (Admin)',
+            phone: '9829010101',
+            street: '420 Willow Creek Farm Rd, Civil Lines',
+            landmark: 'Near Central Park',
+            locality: 'Jaipur G.P.O.',
+            pincode: '302001',
+            city: 'Jaipur',
+            state: 'Rajasthan',
+            country: 'India',
+            addressType: 'Work',
+            isDefault: true,
+          },
+        ],
       });
     }
   }
@@ -133,13 +148,28 @@ async function seedDatabase({ clearExisting = false } = {}) {
         email: customerEmail,
         password: customerPassword,
         role: 'customer',
-        phone: '555-0199',
+        phone: '9876543210',
         address: {
-          street: '742 Evergreen Terrace',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
+          street: '24 Johari Bazar, MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          postalCode: '302001',
         },
+        addresses: [
+          {
+            fullName: 'Clara Bennett',
+            phone: '9876543210',
+            street: '24 Johari Bazar, MI Road',
+            landmark: 'Near Hawa Mahal',
+            locality: 'Jaipur G.P.O.',
+            pincode: '302001',
+            city: 'Jaipur',
+            state: 'Rajasthan',
+            country: 'India',
+            addressType: 'Home',
+            isDefault: true,
+          },
+        ],
       });
     }
   }

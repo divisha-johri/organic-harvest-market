@@ -20,8 +20,12 @@ All responses follow a consistent JSON envelope:
 | `POST` | `/api/auth/register` | Public | Register a new `customer` account |
 | `POST` | `/api/auth/login` | Public | Authenticate user and set cookie + token |
 | `POST` | `/api/auth/logout` | Public | Clear authentication cookie |
-| `GET` | `/api/auth/me` | Private | Return current user profile |
-| `PUT` | `/api/auth/profile` | Private | Update name, phone, and default address |
+| `GET` | `/api/auth/me` | Private | Return current user profile and saved addresses |
+| `PUT` | `/api/auth/profile` | Private | Update name and Indian mobile number |
+| `POST` | `/api/auth/addresses` | Private | Save a validated Indian delivery address |
+| `PUT` | `/api/auth/addresses/:addressId` | Private | Update a saved delivery address |
+| `DELETE` | `/api/auth/addresses/:addressId` | Private | Delete a saved delivery address |
+| `PATCH` | `/api/auth/addresses/:addressId/default` | Private | Set a saved address as default |
 
 ## Farms
 | Method | Endpoint | Access | Description |

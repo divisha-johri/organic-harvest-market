@@ -130,4 +130,24 @@ export async function getAvailableCoupons() {
   return data.data.coupons || [];
 }
 
+export async function addSavedAddress(payload) {
+  const { data } = await api.post('/auth/addresses', payload);
+  return data.data.user;
+}
+
+export async function updateSavedAddress(addressId, payload) {
+  const { data } = await api.put(`/auth/addresses/${addressId}`, payload);
+  return data.data.user;
+}
+
+export async function deleteSavedAddress(addressId) {
+  const { data } = await api.delete(`/auth/addresses/${addressId}`);
+  return data.data.user;
+}
+
+export async function setDefaultSavedAddress(addressId) {
+  const { data } = await api.patch(`/auth/addresses/${addressId}/default`);
+  return data.data.user;
+}
+
 export default api;

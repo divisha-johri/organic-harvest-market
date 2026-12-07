@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api, { isServerUnreachableError, setStoredToken } from '../services/api';
+import api, {
+  addSavedAddress,
+  deleteSavedAddress,
+  isServerUnreachableError,
+  setDefaultSavedAddress,
+  setStoredToken,
+  updateSavedAddress,
+} from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -68,6 +75,30 @@ export function AuthProvider({ children }) {
     return data.data.user;
   }, []);
 
+  const addAddress = useCallback(async (payload) => {
+    const updatedUser = await addSavedAddress(payload);
+    setUser(updatedUser);
+    return updatedUser;
+  }, []);
+
+  const updateAddress = useCallback(async (addressId, payload) => {
+    const updatedUser = await updateSavedAddress(addressId, payload);
+    setUser(updatedUser);
+    return updatedUser;
+  }, []);
+
+  const deleteAddress = useCallback(async (addressId) => {
+    const updatedUser = await deleteSavedAddress(addressId);
+    setUser(updatedUser);
+    return updatedUser;
+  }, []);
+
+  const setDefaultAddress = useCallback(async (addressId) => {
+    const updatedUser = await setDefaultSavedAddress(addressId);
+    setUser(updatedUser);
+    return updatedUser;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -78,9 +109,25 @@ export function AuthProvider({ children }) {
       register,
       logout,
       updateProfile,
+      addAddress,
+      updateAddress,
+      deleteAddress,
+      setDefaultAddress,
       refreshUser: loadCurrentUser,
     }),
-    [user, loading, login, register, logout, updateProfile, loadCurrentUser]
+    [
+      user,
+      loading,
+      login,
+      register,
+      logout,
+      updateProfile,
+      addAddress,
+      updateAddress,
+      deleteAddress,
+      setDefaultAddress,
+      loadCurrentUser,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

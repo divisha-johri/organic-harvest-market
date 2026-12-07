@@ -1,4 +1,11 @@
 const mongoose = require('mongoose');
+const {
+  INDIAN_STATES_AND_UTS,
+  INDIA_PINCODE_REGEX,
+  INDIA_PHONE_REGEX,
+  ADDRESS_TYPES,
+  normalizeIndianState,
+} = require('../utils/indiaData');
 
 const ORDER_STATUSES = ['pending', 'confirmed', 'harvesting', 'shipped', 'delivered', 'cancelled'];
 const PAYMENT_METHODS = ['card', 'cod'];
@@ -25,10 +32,46 @@ const shippingAddressSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true, trim: true },
     street: { type: String, required: true, trim: true },
+    landmark: { type: String, trim: true, default: '' },
+    locality: { type: String, trim: true, default: '' },
     city: { type: String, required: true, trim: true },
-    state: { type: String, required: true, trim: true },
-    postalCode: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true },
+    state: {
+      type: String,
+      required: true,
+      trim: true,
+      set: (v) => normalizeIndianState(v) || v,
+      enum: {
+        values: INDIAN_STATES_AND_UTS,
+        message: 'Select a valid Indian state or Union Territory',
+      },
+    },
+    pincode: {
+      type: String,
+      required: [true, '6-digit Indian pincode is required'],
+      trim: true,
+      match: [INDIA_PINCODE_REGEX, 'Enter a valid 6-digit Indian pincode (cannot start with 0)'],
+    },
+    postalCode: { type: String, trim: true, default: '' },
+    phone: {
+      type: String,
+      required: [true, 'Indian mobile number is required'],
+      trim: true,
+      match: [INDIA_PHONE_REGEX, 'Enter a valid 10-digit Indian mobile number starting with 6-9'],
+    },
+    country: {
+      type: String,
+      required: true,
+      default: 'India',
+      enum: {
+        values: ['India'],
+        message: 'Delivery is only available within India',
+      },
+    },
+    addressType: {
+      type: String,
+      enum: ADDRESS_TYPES,
+      default: 'Home',
+    },
   },
   { _id: false }
 );

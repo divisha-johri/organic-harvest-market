@@ -1,7 +1,14 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const {
+  INDIAN_STATES_AND_UTS,
+  INDIA_PINCODE_REGEX,
+  INDIA_PHONE_REGEX,
+  ADDRESS_TYPES,
+  normalizeIndianState,
+} = require('../utils/indiaData');
 
-const addressSchema = new mongoose.Schema(
+const legacyAddressSchema = new mongoose.Schema(
   {
     street: { type: String, trim: true, default: '' },
     city: { type: String, trim: true, default: '' },
@@ -9,6 +16,85 @@ const addressSchema = new mongoose.Schema(
     postalCode: { type: String, trim: true, default: '' },
   },
   { _id: false }
+);
+
+const savedIndianAddressSchema = new mongoose.Schema(
+  {
+    fullName: {
+      type: String,
+      required: [true, 'Full name is required'],
+      trim: true,
+      minlength: [2, 'Full name must be at least 2 characters'],
+      maxlength: [100, 'Full name cannot exceed 100 characters'],
+    },
+    phone: {
+      type: String,
+      required: [true, 'Indian mobile number is required'],
+      trim: true,
+      match: [INDIA_PHONE_REGEX, 'Enter a valid 10-digit Indian mobile number starting with 6-9'],
+    },
+    street: {
+      type: String,
+      required: [true, 'House / flat / street address is required'],
+      trim: true,
+      minlength: [3, 'House / flat / street address must be at least 3 characters'],
+      maxlength: [150, 'Address cannot exceed 150 characters'],
+    },
+    landmark: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Landmark cannot exceed 120 characters'],
+      default: '',
+    },
+    locality: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Area / Post Office cannot exceed 120 characters'],
+      default: '',
+    },
+    pincode: {
+      type: String,
+      required: [true, '6-digit Indian pincode is required'],
+      trim: true,
+      match: [INDIA_PINCODE_REGEX, 'Enter a valid 6-digit Indian pincode (cannot start with 0)'],
+    },
+    city: {
+      type: String,
+      required: [true, 'City / District is required'],
+      trim: true,
+      minlength: [2, 'City / District must be at least 2 characters'],
+      maxlength: [80, 'City / District cannot exceed 80 characters'],
+    },
+    state: {
+      type: String,
+      required: [true, 'Indian state / UT is required'],
+      trim: true,
+      set: (v) => normalizeIndianState(v) || v,
+      enum: {
+        values: INDIAN_STATES_AND_UTS,
+        message: 'Select a valid Indian state or Union Territory',
+      },
+    },
+    country: {
+      type: String,
+      required: true,
+      default: 'India',
+      enum: {
+        values: ['India'],
+        message: 'Delivery is only available within India',
+      },
+    },
+    addressType: {
+      type: String,
+      enum: ADDRESS_TYPES,
+      default: 'Home',
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { _id: true }
 );
 
 const userSchema = new mongoose.Schema(
@@ -44,8 +130,12 @@ const userSchema = new mongoose.Schema(
       default: '',
     },
     address: {
-      type: addressSchema,
+      type: legacyAddressSchema,
       default: () => ({}),
+    },
+    addresses: {
+      type: [savedIndianAddressSchema],
+      default: [],
     },
   },
   { timestamps: true }

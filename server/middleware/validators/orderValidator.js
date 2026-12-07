@@ -1,9 +1,69 @@
 const { z } = require('zod');
 const { ORDER_STATUSES, PAYMENT_METHODS } = require('../../models/Order');
+const {
+  INDIAN_STATES_AND_UTS,
+  INDIA_PINCODE_REGEX,
+  INDIA_PHONE_REGEX,
+  ADDRESS_TYPES,
+  normalizeIndianState,
+} = require('../../utils/indiaData');
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 
 const itemIdentifierSchema = z.string().trim().min(1, 'Product identifier is required').max(150);
+
+const shippingAddressSchema = z
+  .object({
+    fullName: z.string().trim().min(2, 'Full name is required').max(100),
+    phone: z
+      .string()
+      .trim()
+      .regex(INDIA_PHONE_REGEX, 'Enter a valid 10-digit Indian mobile number starting with 6-9'),
+    street: z.string().trim().min(3, 'House / flat / street address is required').max(150),
+    landmark: z.string().trim().max(120).optional().default(''),
+    locality: z.string().trim().max(120).optional().default(''),
+    pincode: z
+      .string()
+      .trim()
+      .regex(INDIA_PINCODE_REGEX, 'Enter a valid 6-digit Indian pincode (cannot start with 0)')
+      .optional(),
+    postalCode: z.string().trim().optional(),
+    city: z.string().trim().min(2, 'City / District is required').max(80),
+    state: z
+      .string()
+      .trim()
+      .transform((val) => normalizeIndianState(val) || val)
+      .refine((val) => INDIAN_STATES_AND_UTS.includes(val), {
+        message: 'Select a valid Indian state or Union Territory',
+      }),
+    country: z
+      .literal('India', {
+        errorMap: () => ({ message: 'Delivery is only available within India' }),
+      })
+      .default('India'),
+    addressType: z.enum(ADDRESS_TYPES).optional().default('Home'),
+  })
+  .superRefine((addr, ctx) => {
+    if (!addr.pincode) {
+      const fallback = (addr.postalCode || '').trim();
+      if (!INDIA_PINCODE_REGEX.test(fallback)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['pincode'],
+          message: 'Enter a valid 6-digit Indian pincode (cannot start with 0)',
+        });
+      }
+    }
+  })
+  .transform((addr) => {
+    const pin = (addr.pincode || addr.postalCode || '').trim();
+    return {
+      ...addr,
+      pincode: pin,
+      postalCode: pin,
+      country: 'India',
+    };
+  });
 
 const createOrderSchema = {
   body: z.object({
@@ -23,14 +83,7 @@ const createOrderSchema = {
           })
       )
       .min(1, 'Order must contain at least one item'),
-    shippingAddress: z.object({
-      fullName: z.string().trim().min(2, 'Full name is required').max(100),
-      street: z.string().trim().min(3, 'Street address is required').max(150),
-      city: z.string().trim().min(2, 'City is required').max(80),
-      state: z.string().trim().min(2, 'State is required').max(80),
-      postalCode: z.string().trim().min(3, 'Postal code is required').max(20),
-      phone: z.string().trim().min(6, 'Phone number is required').max(30),
-    }),
+    shippingAddress: shippingAddressSchema,
     paymentMethod: z.enum(PAYMENT_METHODS).default('card'),
     couponCode: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),

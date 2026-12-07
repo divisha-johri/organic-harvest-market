@@ -96,15 +96,18 @@ export default function OrderSuccessPage() {
               <MapPin className="w-3.5 h-3.5" /> Shipping Address
             </div>
             <p className="font-semibold text-forest dark:text-night-text">
-              {order.shippingAddress.fullName}
+              {order.shippingAddress.fullName}{' '}
+              {order.shippingAddress.addressType ? `(${order.shippingAddress.addressType})` : ''}
             </p>
             <p className="text-xs text-bark/75 dark:text-night-muted">
               {order.shippingAddress.street}
+              {order.shippingAddress.landmark ? `, Near ${order.shippingAddress.landmark}` : ''}
+              {order.shippingAddress.locality ? `, ${order.shippingAddress.locality}` : ''}
               <br />
-              {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
-              {order.shippingAddress.postalCode}
+              {order.shippingAddress.city}, {order.shippingAddress.state} -{' '}
+              {order.shippingAddress.pincode || order.shippingAddress.postalCode}
               <br />
-              Phone: {order.shippingAddress.phone}
+              {order.shippingAddress.country || 'India'} · Mobile: +91 {order.shippingAddress.phone}
             </p>
           </div>
 

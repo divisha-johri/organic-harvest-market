@@ -155,11 +155,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: seededProductId, quantity: 2 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
       });
@@ -186,11 +188,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: seededProductId, quantity: 99 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'cod',
       });
@@ -283,11 +287,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: seededProductId, quantity: 3 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
       });
@@ -324,11 +330,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: seededProductId, quantity: 2 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'cod',
       });
@@ -365,11 +373,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: seededProductId, quantity: 1 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
       });
@@ -422,11 +432,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: zeroId, quantity: 1 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
       });
@@ -461,9 +473,11 @@ describe('GreenRoots REST API Integration Tests', () => {
         fullName: 'Concurrent Shopper',
         street: '42 Market St',
         city: 'Pune',
-        state: 'MH',
-        postalCode: '411001',
+        state: 'Maharashtra',
+        pincode: '411001',
         phone: '9999999999',
+        country: 'India',
+        addressType: 'Home',
       },
       paymentMethod: 'card',
     };
@@ -527,11 +541,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         ],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
       });
@@ -556,11 +572,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ slug: prodSlug, quantity: 1 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'cod',
       });
@@ -679,11 +697,13 @@ describe('GreenRoots REST API Integration Tests', () => {
         items: [{ productId: promoProdId, quantity: 1 }],
         shippingAddress: {
           fullName: 'Alice Customer',
-          street: '100 Orchard Lane',
-          city: 'Portland',
-          state: 'OR',
-          postalCode: '97205',
-          phone: '555-1234',
+          street: '100 MI Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          pincode: '302001',
+          phone: '9876543210',
+          country: 'India',
+          addressType: 'Home',
         },
         paymentMethod: 'card',
         couponCode: 'spring25',
@@ -724,5 +744,111 @@ describe('GreenRoots REST API Integration Tests', () => {
       request(app).delete(`/api/coupons/${testCouponId}`).set('Authorization', `Bearer ${adminToken}`),
       request(app).delete(`/api/products/${promoProdId}`).set('Authorization', `Bearer ${adminToken}`),
     ]);
+  });
+
+  it('Enforces India-only shippingAddress validation and supports saved user addresses CRUD', async () => {
+    const baseAddr = {
+      fullName: 'Rohan Sharma',
+      phone: '9829012345',
+      street: '12 Johari Bazar, MI Road',
+      landmark: 'Near Hawa Mahal',
+      locality: 'Jaipur G.P.O.',
+      pincode: '302001',
+      city: 'Jaipur',
+      state: 'Rajasthan',
+      country: 'India',
+      addressType: 'Home',
+    };
+
+    // Reject invalid pincode starting with 0
+    const badPin = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: { ...baseAddr, pincode: '012345' },
+        paymentMethod: 'cod',
+      });
+    assert.equal(badPin.status, 400);
+
+    // Reject non-Indian state
+    const badState = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: { ...baseAddr, state: 'California' },
+        paymentMethod: 'cod',
+      });
+    assert.equal(badState.status, 400);
+
+    // Reject non-India country
+    const badCountry = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: { ...baseAddr, country: 'United States' },
+        paymentMethod: 'cod',
+      });
+    assert.equal(badCountry.status, 400);
+
+    // Reject invalid mobile number (must start with 6-9)
+    const badPhone = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ productId: seededProductId, quantity: 1 }],
+        shippingAddress: { ...baseAddr, phone: '5123456789' },
+        paymentMethod: 'cod',
+      });
+    assert.equal(badPhone.status, 400);
+
+    // User saves two Indian addresses, updates, switches default, and deletes one
+    const add1 = await request(app)
+      .post('/api/auth/addresses')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send(baseAddr);
+    assert.equal(add1.status, 201);
+    assert.equal(add1.body.data.user.addresses.length, 1);
+    assert.equal(add1.body.data.user.addresses[0].isDefault, true);
+    const addr1Id = add1.body.data.user.addresses[0]._id;
+
+    const add2 = await request(app)
+      .post('/api/auth/addresses')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        ...baseAddr,
+        street: '88 Residency Road',
+        city: 'Jodhpur',
+        pincode: '342001',
+        addressType: 'Work',
+        isDefault: false,
+      });
+    assert.equal(add2.status, 201);
+    assert.equal(add2.body.data.user.addresses.length, 2);
+    const addr2Id = add2.body.data.user.addresses[1]._id;
+
+    const setDef = await request(app)
+      .patch(`/api/auth/addresses/${addr2Id}/default`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(setDef.status, 200);
+    assert.equal(setDef.body.data.user.addresses.find((a) => a._id === addr2Id).isDefault, true);
+
+    const upd1 = await request(app)
+      .put(`/api/auth/addresses/${addr1Id}`)
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ ...baseAddr, landmark: 'Opposite Badi Chaupar' });
+    assert.equal(upd1.status, 200);
+    assert.equal(
+      upd1.body.data.user.addresses.find((a) => a._id === addr1Id).landmark,
+      'Opposite Badi Chaupar'
+    );
+
+    const del1 = await request(app)
+      .delete(`/api/auth/addresses/${addr1Id}`)
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(del1.status, 200);
+    assert.equal(del1.body.data.user.addresses.length, 1);
   });
 });
