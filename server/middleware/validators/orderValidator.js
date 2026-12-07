@@ -6,6 +6,7 @@ const {
   INDIA_PHONE_REGEX,
   ADDRESS_TYPES,
   normalizeIndianState,
+  isPlausibleIndianStreet,
 } = require('../../utils/indiaData');
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
@@ -23,7 +24,10 @@ const shippingAddressSchema = z
       .string()
       .trim()
       .min(8, 'Street / delivery address must be at least 8 characters')
-      .max(150),
+      .max(150)
+      .refine(isPlausibleIndianStreet, {
+        message: 'Please enter a valid street or locality address (avoid random characters)',
+      }),
     landmark: z.string().trim().max(120).optional().default(''),
     locality: z.string().trim().max(120).optional().default(''),
     pincode: z

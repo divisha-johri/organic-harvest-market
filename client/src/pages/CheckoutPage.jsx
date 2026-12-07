@@ -37,7 +37,7 @@ import {
 } from '../utils/indiaData';
 import EmptyState from '../components/EmptyState';
 import { AnimatedCurrency, CheckoutStepper } from '../components/Badge';
-import AddressAutocomplete, { composeVerifiedStreet } from '../components/AddressAutocomplete';
+import AddressAutocomplete, { mergeStreetSuggestion } from '../components/AddressAutocomplete';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
@@ -124,9 +124,7 @@ export default function CheckoutPage() {
   const [shippingAddress, setShippingAddress] = useState(() =>
     buildAddressForm(defaultSaved, user)
   );
-  const [flatNo, setFlatNo] = useState('');
-  const [streetArea, setStreetArea] = useState(() => defaultSaved?.street || '');
-  const [isAddressVerified, setIsAddressVerified] = useState(() =>
+  const [isStreetVerified, setIsStreetVerified] = useState(() =>
     Boolean(defaultSaved?.street && defaultSaved.street.trim().length >= 8)
   );
   const [showAddressVerifyError, setShowAddressVerifyError] = useState(false);
@@ -332,9 +330,7 @@ export default function CheckoutPage() {
 
   const handleSelectSavedAddress = (addr) => {
     setSelectedAddressId(addr._id);
-    setFlatNo('');
-    setStreetArea(addr.street || '');
-    setIsAddressVerified(Boolean(addr.street && addr.street.trim().length >= 8));
+    setIsStreetVerified(Boolean(addr.street && addr.street.trim().length >= 8));
     setShowAddressVerifyError(false);
     setShippingAddress(buildAddressForm(addr, user));
     setCheckoutError(null);
@@ -342,9 +338,7 @@ export default function CheckoutPage() {
 
   const handleChooseNewAddress = () => {
     setSelectedAddressId('new');
-    setFlatNo('');
-    setStreetArea('');
-    setIsAddressVerified(false);
+    setIsStreetVerified(false);
     setShowAddressVerifyError(false);
     setShippingAddress(buildAddressForm(null, user));
     setPincodeInfo(null);
@@ -378,17 +372,17 @@ export default function CheckoutPage() {
     e.preventDefault();
     setCheckoutError(null);
 
-    if (!isAddressVerified) {
-      const msg = 'Please select a verified area/street from the dropdown';
+    if (!isStreetVerified) {
+      const msg = 'Please select a valid street or locality from the dropdown';
       setShowAddressVerifyError(true);
       setCheckoutError({ message: msg, items: [] });
       showToast(msg, 'error');
       return;
     }
 
-    const finalStreet = composeVerifiedStreet(flatNo, streetArea).trim();
+    const finalStreet = String(shippingAddress.street || '').trim();
     if (finalStreet.length < 8) {
-      const msg = 'Street / delivery address must be at least 8 characters. Include your Flat / House No. or full street name.';
+      const msg = 'Street / delivery address must be at least 8 characters. Include your House / Flat No. and street name.';
       setCheckoutError({ message: msg, items: [] });
       showToast(msg, 'error');
       return;
@@ -742,36 +736,30 @@ export default function CheckoutPage() {
               </div>
 
               <AddressAutocomplete
-                flatNo={flatNo}
-                onFlatNoChange={(val) => {
-                  setFlatNo(val);
-                  handleField('street', composeVerifiedStreet(val, streetArea));
-                }}
-                streetArea={streetArea}
-                onStreetAreaChange={(val) => {
-                  setStreetArea(val);
-                  setIsAddressVerified(false);
+                value={shippingAddress.street}
+                onChangeValue={(val) => {
+                  setIsStreetVerified(false);
                   setShowAddressVerifyError(false);
                   setShippingAddress((prev) => ({
                     ...prev,
-                    street: composeVerifiedStreet(flatNo, val),
+                    street: val,
                     coordinates: undefined,
                   }));
                 }}
-                isAddressVerified={isAddressVerified}
+                city={shippingAddress.city}
+                locality={shippingAddress.locality}
+                isStreetVerified={isStreetVerified}
                 showVerifyError={showAddressVerifyError}
                 onSelectSuggestion={(item) => {
-                  const composedStreet = composeVerifiedStreet(flatNo, item.streetArea);
-                  setStreetArea(item.streetArea);
-                  setIsAddressVerified(true);
+                  setIsStreetVerified(true);
                   setShowAddressVerifyError(false);
                   setShippingAddress((prev) => ({
                     ...prev,
-                    street: composedStreet,
-                    city: item.city || prev.city,
-                    state: item.state || prev.state,
-                    pincode: item.pincode || prev.pincode,
-                    locality: item.locality || prev.locality,
+                    street: mergeStreetSuggestion(prev.street, item.streetArea),
+                    city: prev.city || item.city,
+                    state: prev.state || item.state,
+                    pincode: prev.pincode || item.pincode,
+                    locality: prev.locality || item.locality,
                     coordinates: item.coordinates || undefined,
                   }));
                 }}

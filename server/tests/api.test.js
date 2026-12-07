@@ -909,6 +909,19 @@ describe('GreenRoots REST API Integration Tests', () => {
       });
     assert.equal(shortStreet.status, 400);
 
+    // Reject gibberish street addresses (fewer than 2 words, consonant mash, repeated letters)
+    for (const badStreet of ['23, khghjjuuhgg', '12, dfghjkl Road', '12, aaaa Street', 'Onebigwordonly']) {
+      const gibberishRes = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({
+          items: [{ productId: seededProductId, quantity: 1 }],
+          shippingAddress: { ...baseAddr, street: badStreet },
+          paymentMethod: 'COD',
+        });
+      assert.equal(gibberishRes.status, 400, `Expected 400 for gibberish street: ${badStreet}`);
+    }
+
     // Accept and persist optional coordinates from verified dropdown selection
     const coordOrder = await request(app)
       .post('/api/orders')

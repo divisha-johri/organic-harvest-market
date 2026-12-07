@@ -205,11 +205,45 @@ function joinUniqueParts(parts) {
 }
 
 /**
+ * Extracts a leading house/flat number prefix (e.g. "23, Ajmer" -> prefix "23", queryCore "Ajmer")
+ * so Photon geocoding searches the street/locality while keeping the flat/house number intact.
+ */
+export function splitLeadingHousePrefix(rawStreet) {
+  const trimmed = String(rawStreet || '').trim();
+  if (!trimmed) return { prefix: '', queryCore: '' };
+
+  const commaMatch = trimmed.match(/^([^,]{1,28}),\s*(.*)$/);
+  if (commaMatch) {
+    const firstSeg = commaMatch[1].trim();
+    const restSeg = commaMatch[2].trim();
+    const looksLikeArea = /^(sector|phase|stage)\b/i.test(firstSeg);
+    const looksLikeHouse =
+      !looksLikeArea &&
+      (/\d/.test(firstSeg) ||
+        /\b(flat|house|plot|apt|apartment|door|shop|room|tower|wing|villa|floor|bldg|building|h\.?\s*no\.?)\b/i.test(
+          firstSeg
+        ));
+    if (looksLikeHouse) {
+      return { prefix: firstSeg, queryCore: restSeg };
+    }
+  }
+
+  const spaceHouseMatch = trimmed.match(
+    /^((?:flat|house|plot|apt|door|h\.?\s*no\.?)\s*#?[a-z0-9/-]+)\s+(.+)$/i
+  );
+  if (spaceHouseMatch) {
+    return { prefix: spaceHouseMatch[1].trim(), queryCore: spaceHouseMatch[2].trim() };
+  }
+
+  return { prefix: '', queryCore: trimmed };
+}
+
+/**
  * Searches real Indian street/locality addresses via OpenStreetMap's free Photon geocoder.
  */
 export async function searchIndianAddresses(rawQuery, { signal } = {}) {
   const query = String(rawQuery || '').trim();
-  if (query.length < 3) {
+  if (query.length < 2) {
     return { ok: true, suggestions: [] };
   }
 

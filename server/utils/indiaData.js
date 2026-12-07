@@ -74,6 +74,31 @@ function normalizeIndianState(rawState) {
   return STATE_ALIAS_MAP.get(cleaned) || null;
 }
 
+/**
+ * Validates that an Indian street address contains real words rather than keyboard mashes.
+ * Rejects fewer than 2 alphabetic words, 4+ repeated identical letters, or 4+ consecutive consonants.
+ */
+function isPlausibleIndianStreet(rawStreet) {
+  const street = String(rawStreet || '').trim();
+  if (street.length < 8) return false;
+
+  const letterWords = street.match(/[a-z]{2,}/gi) || [];
+  if (letterWords.length < 2) return false;
+
+  if (/([a-z])\1{3,}/i.test(street)) return false;
+
+  for (const word of letterWords) {
+    const normalized = word
+      .toLowerCase()
+      .replace(/ght|ksh|nch|bldg/g, 'a');
+    if (/[bcdfghjklmnpqrstvwxyz]{4,}/i.test(normalized)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 module.exports = {
   INDIAN_STATES,
   INDIAN_UNION_TERRITORIES,
@@ -82,4 +107,5 @@ module.exports = {
   INDIA_PHONE_REGEX,
   ADDRESS_TYPES,
   normalizeIndianState,
+  isPlausibleIndianStreet,
 };

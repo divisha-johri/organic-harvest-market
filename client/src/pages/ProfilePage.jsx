@@ -15,7 +15,7 @@ import {
 import Badge from '../components/Badge';
 import Button from '../components/Button';
 import Modal from '../components/Modal';
-import AddressAutocomplete, { composeVerifiedStreet } from '../components/AddressAutocomplete';
+import AddressAutocomplete, { mergeStreetSuggestion } from '../components/AddressAutocomplete';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
@@ -49,9 +49,7 @@ export default function ProfilePage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState(null);
   const [addrForm, setAddrForm] = useState(EMPTY_ADDRESS);
-  const [flatNo, setFlatNo] = useState('');
-  const [streetArea, setStreetArea] = useState('');
-  const [isAddressVerified, setIsAddressVerified] = useState(false);
+  const [isStreetVerified, setIsStreetVerified] = useState(false);
   const [showAddressVerifyError, setShowAddressVerifyError] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
 
@@ -148,9 +146,7 @@ export default function ProfilePage() {
     setEditingAddressId(null);
     setPincodeInfo(null);
     setPincodeError('');
-    setFlatNo('');
-    setStreetArea('');
-    setIsAddressVerified(false);
+    setIsStreetVerified(false);
     setShowAddressVerifyError(false);
     setAddrForm({
       ...EMPTY_ADDRESS,
@@ -165,9 +161,7 @@ export default function ProfilePage() {
     setEditingAddressId(addr._id);
     setPincodeInfo(null);
     setPincodeError('');
-    setFlatNo('');
-    setStreetArea(addr.street || '');
-    setIsAddressVerified(Boolean(addr.street && addr.street.trim().length >= 8));
+    setIsStreetVerified(Boolean(addr.street && addr.street.trim().length >= 8));
     setShowAddressVerifyError(false);
     setAddrForm({
       fullName: addr.fullName || '',
@@ -188,12 +182,12 @@ export default function ProfilePage() {
 
   const handleAddressSave = async (e) => {
     e.preventDefault();
-    if (!isAddressVerified) {
+    if (!isStreetVerified) {
       setShowAddressVerifyError(true);
-      showToast('Please select a verified area/street from the dropdown', 'error');
+      showToast('Please select a valid street or locality from the dropdown', 'error');
       return;
     }
-    const finalStreet = composeVerifiedStreet(flatNo, streetArea).trim();
+    const finalStreet = String(addrForm.street || '').trim();
     if (finalStreet.length < 8) {
       showToast('Street / delivery address must be at least 8 characters.', 'error');
       return;
@@ -475,36 +469,30 @@ export default function ProfilePage() {
           </div>
 
           <AddressAutocomplete
-            flatNo={flatNo}
-            onFlatNoChange={(val) => {
-              setFlatNo(val);
-              setAddrForm((f) => ({ ...f, street: composeVerifiedStreet(val, streetArea) }));
-            }}
-            streetArea={streetArea}
-            onStreetAreaChange={(val) => {
-              setStreetArea(val);
-              setIsAddressVerified(false);
+            value={addrForm.street}
+            onChangeValue={(val) => {
+              setIsStreetVerified(false);
               setShowAddressVerifyError(false);
               setAddrForm((f) => ({
                 ...f,
-                street: composeVerifiedStreet(flatNo, val),
+                street: val,
                 coordinates: undefined,
               }));
             }}
-            isAddressVerified={isAddressVerified}
+            city={addrForm.city}
+            locality={addrForm.locality}
+            isStreetVerified={isStreetVerified}
             showVerifyError={showAddressVerifyError}
             onSelectSuggestion={(item) => {
-              const composedStreet = composeVerifiedStreet(flatNo, item.streetArea);
-              setStreetArea(item.streetArea);
-              setIsAddressVerified(true);
+              setIsStreetVerified(true);
               setShowAddressVerifyError(false);
               setAddrForm((f) => ({
                 ...f,
-                street: composedStreet,
-                city: item.city || f.city,
-                state: item.state || f.state,
-                pincode: item.pincode || f.pincode,
-                locality: item.locality || f.locality,
+                street: mergeStreetSuggestion(f.street, item.streetArea),
+                city: f.city || item.city,
+                state: f.state || item.state,
+                pincode: f.pincode || item.pincode,
+                locality: f.locality || item.locality,
                 coordinates: item.coordinates || undefined,
               }));
             }}
