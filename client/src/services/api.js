@@ -136,8 +136,16 @@ export async function validateCartProducts(productIds) {
   return data.data.products || [];
 }
 
-export async function validateCouponCode(code, cartTotal) {
-  const { data } = await api.post('/coupons/validate', { code, cartTotal });
+export async function validateCouponCode(code, cartTotal, extra = {}) {
+  const numericCartTotal = Number(cartTotal || 0);
+  const numericSubtotal =
+    extra.subtotal !== undefined ? Number(extra.subtotal || 0) : numericCartTotal;
+  const { data } = await api.post('/coupons/validate', {
+    code,
+    cartTotal: numericCartTotal,
+    subtotal: numericSubtotal,
+    ...(Array.isArray(extra.items) && extra.items.length > 0 ? { items: extra.items } : {}),
+  });
   return data.data;
 }
 

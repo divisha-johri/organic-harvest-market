@@ -178,7 +178,7 @@ export default function CheckoutPage() {
   }, []);
 
   const applyCoupon = useCallback(
-    async (rawCode, currentSubtotal = subtotal) => {
+    async (rawCode, currentTotal = totalEstimate) => {
       const code = String(rawCode || '').trim().toUpperCase();
       if (!code) {
         setCouponFeedback({ type: 'error', message: 'Please enter a coupon code.' });
@@ -188,16 +188,23 @@ export default function CheckoutPage() {
       setApplyingCoupon(true);
       setCouponFeedback(null);
       try {
-        const result = await validateCouponCode(code, currentSubtotal);
-        setCouponInput(result.coupon.code);
+        const result = await validateCouponCode(code, currentTotal, {
+          subtotal,
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        });
+        const resolvedCode = result.code || result.coupon?.code || code;
+        const resolvedDiscount = Number(result.discount ?? result.discountAmount ?? 0);
+        setCouponInput(resolvedCode);
         setAppliedCoupon({
-          ...result.coupon,
-          discountAmount: result.discountAmount,
+          ...(result.coupon || { code: resolvedCode }),
+          code: resolvedCode,
+          discountAmount: resolvedDiscount,
+          finalTotal: result.finalTotal,
         });
         setCouponFeedback({
           type: 'success',
-          message: `Coupon "${result.coupon.code}" applied — you save ${formatCurrency(
-            result.discountAmount
+          message: `Coupon "${resolvedCode}" applied — you save ${formatCurrency(
+            resolvedDiscount
           )}!`,
         });
       } catch (err) {
@@ -208,7 +215,7 @@ export default function CheckoutPage() {
         setApplyingCoupon(false);
       }
     },
-    [subtotal]
+    [subtotal, totalEstimate, items]
   );
 
   const handleRemoveCoupon = useCallback(() => {
@@ -217,7 +224,7 @@ export default function CheckoutPage() {
     setCouponFeedback(null);
   }, []);
 
-  // Re-evaluate an applied coupon automatically if cart subtotal changes
+  // Re-evaluate an applied coupon automatically if cart subtotal or total changes
   useEffect(() => {
     if (!appliedCoupon?.code) return;
     if (subtotal <= 0) {
@@ -227,12 +234,19 @@ export default function CheckoutPage() {
     }
 
     let active = true;
-    validateCouponCode(appliedCoupon.code, subtotal)
+    validateCouponCode(appliedCoupon.code, totalEstimate, {
+      subtotal,
+      items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+    })
       .then((result) => {
         if (!active) return;
+        const resolvedCode = result.code || result.coupon?.code || appliedCoupon.code;
+        const resolvedDiscount = Number(result.discount ?? result.discountAmount ?? 0);
         setAppliedCoupon({
-          ...result.coupon,
-          discountAmount: result.discountAmount,
+          ...(result.coupon || { code: resolvedCode }),
+          code: resolvedCode,
+          discountAmount: resolvedDiscount,
+          finalTotal: result.finalTotal,
         });
       })
       .catch((err) => {
@@ -248,7 +262,7 @@ export default function CheckoutPage() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subtotal]);
+  }, [subtotal, totalEstimate]);
 
   // India Post pincode lookup whenever a 6-digit pincode is entered or selected
   useEffect(() => {
@@ -1032,7 +1046,7 @@ export default function CheckoutPage() {
                 <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
                   {availableCoupons.map((c) => {
                     const isApplied = appliedCoupon?.code === c.code;
-                    const belowMin = c.minOrderAmount > 0 && subtotal < c.minOrderAmount;
+                    const belowMin = c.minOrderAmount > 0 && totalEstimate < c.minOrderAmount;
                     return (
                       <button
                         key={c._id || c.code}
@@ -1069,7 +1083,7 @@ export default function CheckoutPage() {
                               ? `Min order ${formatCurrency(c.minOrderAmount)}`
                               : 'No minimum order')}
                           {belowMin && !c.alreadyUsed
-                            ? ` · Add ${formatCurrency(c.minOrderAmount - subtotal)} more`
+                            ? ` · Add ${formatCurrency(c.minOrderAmount - totalEstimate)} more`
                             : ''}
                         </p>
                       </button>

@@ -293,7 +293,7 @@
       "discountValue": 10,
       "minOrderAmount": 300,
       "maxDiscount": 100,
-      "expiresInDays": 180,
+      "expiresInDays": 365,
       "usageLimit": 500,
       "perUserLimit": 1,
       "isActive": true
@@ -305,7 +305,7 @@
       "discountValue": 50,
       "minOrderAmount": 500,
       "maxDiscount": null,
-      "expiresInDays": 180,
+      "expiresInDays": 365,
       "usageLimit": 300,
       "perUserLimit": 1,
       "isActive": true
@@ -317,7 +317,7 @@
       "discountValue": 20,
       "minOrderAmount": 800,
       "maxDiscount": 200,
-      "expiresInDays": 180,
+      "expiresInDays": 365,
       "usageLimit": 200,
       "perUserLimit": 1,
       "isActive": true

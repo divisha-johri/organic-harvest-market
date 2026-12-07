@@ -83,14 +83,38 @@ const updateCouponSchema = {
 const validateCouponSchema = {
   body: z
     .object({
-      code: z.string().trim().min(1, 'Coupon code is required').max(40),
+      code: z.string().trim().min(1, 'Coupon code is required').max(40).optional(),
+      couponCode: z.string().trim().min(1, 'Coupon code is required').max(40).optional(),
       cartTotal: z.coerce.number().min(0, 'Cart total cannot be negative').optional(),
       subtotal: z.coerce.number().min(0, 'Cart total cannot be negative').optional(),
+      total: z.coerce.number().min(0, 'Cart total cannot be negative').optional(),
+      items: z
+        .array(
+          z.object({
+            productId: z.string().trim().optional(),
+            _id: z.string().trim().optional(),
+            id: z.string().trim().optional(),
+            slug: z.string().trim().optional(),
+            quantity: z.coerce.number().int().min(1),
+          })
+        )
+        .optional(),
     })
-    .refine((data) => data.cartTotal !== undefined || data.subtotal !== undefined, {
-      message: 'Cart total is required',
-      path: ['cartTotal'],
-    }),
+    .refine((data) => Boolean((data.code || data.couponCode || '').trim()), {
+      message: 'Coupon code is required',
+      path: ['code'],
+    })
+    .refine(
+      (data) =>
+        data.cartTotal !== undefined ||
+        data.subtotal !== undefined ||
+        data.total !== undefined ||
+        (Array.isArray(data.items) && data.items.length > 0),
+      {
+        message: 'Cart total is required',
+        path: ['cartTotal'],
+      }
+    ),
 };
 
 const couponIdParamSchema = {

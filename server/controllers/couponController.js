@@ -1,8 +1,14 @@
+const mongoose = require('mongoose');
 const Coupon = require('../models/Coupon');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const AppError = require('../utils/appError');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendResponse } = require('../utils/apiResponse');
+
+const FREE_SHIPPING_THRESHOLD = 50;
+const STANDARD_SHIPPING_FEE = 5.99;
+const TAX_RATE = 0.08;
 
 /**
  * Rounds currency values to two decimal places.
@@ -12,10 +18,60 @@ function roundCurrency(value) {
 }
 
 /**
- * Validates a coupon code against expiry, minimum subtotal, global usage limit,
+ * Computes authoritative item subtotal and pre-discount total from cart items stored in DB.
+ */
+async function computeTotalsFromItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return null;
+  }
+
+  const keys = items
+    .map((item) => String(item.productId || item._id || item.id || item.slug || '').trim())
+    .filter(Boolean);
+  if (keys.length === 0) return null;
+
+  const objectIds = keys.filter((k) => mongoose.Types.ObjectId.isValid(k));
+  const slugs = keys.filter((k) => !mongoose.Types.ObjectId.isValid(k)).map((k) => k.toLowerCase());
+  const orFilters = [];
+  if (objectIds.length > 0) orFilters.push({ _id: { $in: objectIds } });
+  if (slugs.length > 0) orFilters.push({ slug: { $in: slugs } });
+
+  const products =
+    orFilters.length > 0
+      ? await Product.find({ $or: orFilters, isActive: true }).select('price slug').lean()
+      : [];
+
+  const priceByKey = new Map();
+  for (const p of products) {
+    priceByKey.set(String(p._id), Number(p.price) || 0);
+    if (p.slug) priceByKey.set(String(p.slug).toLowerCase(), Number(p.price) || 0);
+  }
+
+  let itemsPrice = 0;
+  for (const item of items) {
+    const rawKey = String(item.productId || item._id || item.id || item.slug || '').trim();
+    const lookupKey = mongoose.Types.ObjectId.isValid(rawKey) ? rawKey : rawKey.toLowerCase();
+    const unitPrice = priceByKey.get(lookupKey);
+    const qty = Math.max(0, Number(item.quantity) || 0);
+    if (unitPrice !== undefined && qty > 0) {
+      itemsPrice += unitPrice * qty;
+    }
+  }
+
+  itemsPrice = roundCurrency(itemsPrice);
+  const shippingPrice =
+    itemsPrice === 0 || itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+  const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
+  const totalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
+
+  return { itemsPrice, shippingPrice, taxPrice, totalPrice };
+}
+
+/**
+ * Validates a coupon code against expiry, minimum order amount, global usage limit,
  * per-user limit, and calculates the exact server-side discount amount.
  */
-async function evaluateCouponForUser({ code, orderSubtotal, userId }) {
+async function evaluateCouponForUser({ code, orderSubtotal, orderTotal, userId }) {
   const normalizedCode = String(code || '').trim().toUpperCase();
   if (!normalizedCode) {
     throw new AppError('Coupon code is required.', 400);
@@ -23,7 +79,7 @@ async function evaluateCouponForUser({ code, orderSubtotal, userId }) {
 
   const coupon = await Coupon.findOne({ code: normalizedCode }).lean();
   if (!coupon) {
-    throw new AppError('Invalid coupon code.', 400);
+    throw new AppError(`Invalid coupon code "${normalizedCode}".`, 400);
   }
 
   if (!coupon.isActive) {
@@ -34,10 +90,12 @@ async function evaluateCouponForUser({ code, orderSubtotal, userId }) {
     throw new AppError(`Coupon "${coupon.code}" has expired.`, 400);
   }
 
-  const subtotal = Number(orderSubtotal) || 0;
-  if (coupon.minOrderAmount > 0 && subtotal < coupon.minOrderAmount) {
+  const subtotal = Math.max(0, Number(orderSubtotal) || 0);
+  const totalForMinCheck = Math.max(subtotal, Number(orderTotal) || 0);
+  if (coupon.minOrderAmount > 0 && totalForMinCheck < coupon.minOrderAmount) {
+    const shortfall = roundCurrency(coupon.minOrderAmount - totalForMinCheck);
     throw new AppError(
-      `Minimum order amount of ₹${coupon.minOrderAmount} is required for coupon "${coupon.code}".`,
+      `Minimum order amount of ₹${coupon.minOrderAmount} is required for coupon "${coupon.code}" (add ₹${shortfall} more).`,
       400
     );
   }
@@ -84,21 +142,40 @@ async function evaluateCouponForUser({ code, orderSubtotal, userId }) {
 }
 
 /**
- * @desc    Validate a coupon code against the user's current cart total
+ * @desc    Validate a coupon code against the user's current cart total/items
  * @route   POST /api/coupons/validate
  * @access  Private
  */
 const validateCoupon = asyncHandler(async (req, res) => {
-  const { code, cartTotal, subtotal } = req.body;
-  const orderSubtotal = cartTotal !== undefined ? cartTotal : subtotal;
+  const { code, couponCode, cartTotal, subtotal, total, items } = req.body;
+  const resolvedCode = code || couponCode;
+
+  const recomputed = await computeTotalsFromItems(items);
+  const fallbackSubtotal = Number(subtotal ?? cartTotal ?? total ?? 0);
+  const fallbackTotal = Number(cartTotal ?? total ?? subtotal ?? 0);
+
+  const effectiveSubtotal =
+    recomputed && recomputed.itemsPrice > 0 ? recomputed.itemsPrice : fallbackSubtotal;
+  const effectiveTotal =
+    recomputed && recomputed.totalPrice > 0
+      ? Math.max(recomputed.totalPrice, fallbackTotal)
+      : Math.max(effectiveSubtotal, fallbackTotal);
 
   const { coupon, discountAmount } = await evaluateCouponForUser({
-    code,
-    orderSubtotal,
+    code: resolvedCode,
+    orderSubtotal: effectiveSubtotal,
+    orderTotal: effectiveTotal,
     userId: req.user._id,
   });
 
+  const finalSubtotal = roundCurrency(Math.max(0, effectiveSubtotal - discountAmount));
+  const finalTotal = roundCurrency(Math.max(0, effectiveTotal - discountAmount));
+
   return sendResponse(res, 200, true, `Coupon "${coupon.code}" applied!`, {
+    valid: true,
+    code: coupon.code,
+    discount: discountAmount,
+    finalTotal,
     coupon: {
       _id: coupon._id,
       code: coupon.code,
@@ -110,7 +187,7 @@ const validateCoupon = asyncHandler(async (req, res) => {
       expiresAt: coupon.expiresAt,
     },
     discountAmount,
-    finalSubtotal: roundCurrency(Math.max(0, orderSubtotal - discountAmount)),
+    finalSubtotal,
   });
 });
 

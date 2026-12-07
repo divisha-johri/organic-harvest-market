@@ -644,7 +644,26 @@ describe('GreenRoots REST API Integration Tests', () => {
       .set('Authorization', `Bearer ${customerToken}`)
       .send({ code: 'welcome10', cartTotal: 600 });
     assert.equal(validRes.status, 200);
+    assert.equal(validRes.body.data.valid, true);
+    assert.equal(validRes.body.data.code, 'WELCOME10');
+    assert.equal(validRes.body.data.discount, 60);
+    assert.equal(validRes.body.data.finalTotal, 540);
     assert.equal(validRes.body.data.discountAmount, 60);
+
+    // Supports couponCode alias, string cartTotal coercion, and cart items recomputation
+    const aliasAndItemsRes = await request(app)
+      .post('/api/coupons/validate')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        couponCode: 'welcome10',
+        subtotal: '285',
+        cartTotal: '307.8',
+        items: [{ productId: seededProductId, quantity: 30 }],
+      });
+    assert.equal(aliasAndItemsRes.status, 200);
+    assert.equal(aliasAndItemsRes.body.data.valid, true);
+    assert.equal(aliasAndItemsRes.body.data.code, 'WELCOME10');
+    assert.ok(aliasAndItemsRes.body.data.discount > 0);
 
     // Below minimum order amount fails cleanly with 400
     const belowMinRes = await request(app)

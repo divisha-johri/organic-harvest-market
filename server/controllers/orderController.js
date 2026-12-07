@@ -148,6 +148,9 @@ async function resolveOrderItemsAndPricing({ items, couponCode, userId }) {
   });
 
   itemsPrice = roundCurrency(itemsPrice);
+  const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+  const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
+  const preDiscountTotal = roundCurrency(itemsPrice + shippingPrice + taxPrice);
 
   let appliedCouponCode = null;
   let discountAmount = 0;
@@ -155,14 +158,13 @@ async function resolveOrderItemsAndPricing({ items, couponCode, userId }) {
     const { coupon, discountAmount: computedDiscount } = await evaluateCouponForUser({
       code: couponCode,
       orderSubtotal: itemsPrice,
+      orderTotal: preDiscountTotal,
       userId,
     });
     appliedCouponCode = coupon.code;
     discountAmount = computedDiscount;
   }
 
-  const shippingPrice = itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-  const taxPrice = roundCurrency(itemsPrice * TAX_RATE);
   const totalPrice = roundCurrency(
     Math.max(0, itemsPrice - discountAmount + shippingPrice + taxPrice)
   );
@@ -208,9 +210,15 @@ async function commitOrderInventory({ orderItems, couponCode, userId }) {
     }
 
     if (couponCode) {
+      const itemsSubtotal = roundCurrency(
+        orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0)
+      );
+      const shippingFee = itemsSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+      const taxAmount = roundCurrency(itemsSubtotal * TAX_RATE);
       const { coupon } = await evaluateCouponForUser({
         code: couponCode,
-        orderSubtotal: orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
+        orderSubtotal: itemsSubtotal,
+        orderTotal: roundCurrency(itemsSubtotal + shippingFee + taxAmount),
         userId,
       });
 
