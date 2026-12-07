@@ -18,7 +18,9 @@ GreenRoots is a full-stack farm-to-table e-commerce platform where customers bro
 
 ## Demo Video
 
-- [Watch GreenRoots Demo Video (Placeholder — replace with recording URL)](https://example.com/greenroots-demo-video)
+- [Watch GreenRoots Demo Video](https://drive.google.com/file/d/1hbL8PAoy--gJ_-mzplDUNQpYI_irhO0A/view?usp=sharing)
+
+Walks through guest browsing, login required before adding to cart, checkout, order success, and admin orders.
 
 ---
 
