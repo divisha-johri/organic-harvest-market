@@ -66,37 +66,90 @@ When seeded with the local development `.env` configuration (`npm run seed` or a
 
 ## Architecture
 
-```text
-greenroots/
-├── client/                  # React 18 + Vite + Tailwind CSS SPA
-│   └── src/
-│       ├── assets/          # Brand SVG assets
-│       ├── components/      # Button, Badge, Modal, Rating, ErrorBoundary, ErrorState, ProtectedRoute, AdminRoute
-│       │   └── admin/       # AdminOrders, AdminProducts, AdminFarms
-│       ├── context/         # AuthContext, CartContext, ToastContext
-│       ├── hooks/           # useDebounce
-│       ├── pages/           # Home, Shop, ProductDetail, Farms, Cart, Checkout, OrderSuccess, Orders, OrderDetail, Profile, Login, Register, AdminDashboard, NotFound
-│       ├── services/        # Axios instance (VITE_API_URL) + API helpers
-│       └── utils/           # INR formatCurrency & formatDate
-├── server/                  # Express MVC REST API
-│   ├── config/              # Env validation & Mongoose connection pool
-│   ├── controllers/         # auth, farm, product, review, order, admin controllers
-│   ├── middleware/          # protect/authorize, Zod validate, central errorHandler
-│   │   └── validators/      # Zod request schemas
-│   ├── models/              # User, Farm, Product, Review, Order
-│   ├── routes/              # Domain Express routers
-│   ├── tests/               # Supertest integration tests (api.test.js) & autocannon (load.js)
-│   ├── utils/               # apiResponse, appError, asyncHandler, cache, jwt, slugify
-│   ├── app.js               # Express app wiring, compression, timeouts & /api/health
-│   └── server.js            # HTTP server & graceful shutdown
-├── database/
-│   ├── seeds/               # sampleData.json + seed.js / seedData.js
-│   └── docs/                # schema.md (ER diagram & collection notes)
-├── docs/
-│   ├── api.md               # Full REST API reference
-│   └── deployment.md        # Vercel, Render, and MongoDB Atlas guide
-├── package.json             # Root monorepo scripts
-└── .gitignore
+```mermaid
+flowchart TD
+  subgraph Users["1. Users"]
+    U_Guest["Guest Visitor"]
+    U_Customer["Logged-in Customer"]
+    U_Admin["Farm Admin"]
+  end
+
+  subgraph Client["2. React Client"]
+    C_Pages["Pages (Home, Shop, Cart, Checkout, Profile, Admin)"]
+    C_Context["Context (AuthContext, CartContext, ThemeContext, ToastContext)"]
+    C_LoginCheck{"User logged in?"}
+    C_Redirect["Redirect to /login (save pending cart item)"]
+    C_Axios["Axios Service (api.js, cookies and Bearer JWT)"]
+  end
+
+  subgraph Security["3. Security Layer"]
+    S_Middleware["Helmet, CORS, Rate Limit, Mongo Sanitize"]
+    S_AuthCheck{"JWT cookie valid and role allowed?"}
+    S_Denied["401 Unauthorized / 403 Forbidden"]
+  end
+
+  subgraph Backend["4. Express Routes and Controllers"]
+    B_Zod["Zod Request Validation"]
+    B_Routes["Routes and Controllers: Auth, Catalog, Reviews, Orders, Coupons, Admin Stats"]
+    B_Error["Central Error Handler (AppError and errorMiddleware)"]
+  end
+
+  subgraph OrderPipeline["5. Order Pipeline"]
+    O_Recompute["Recompute Item Prices, Shipping and Tax"]
+    O_Coupon["Validate and Apply Coupon"]
+    O_Stock["Atomic Stock Decrement (stock >= quantity)"]
+    O_PayMethod{"Payment method?"}
+    O_COD["Cash on Delivery (status: pending, paymentStatus: pending)"]
+    O_Online["Online (Razorpay HMAC SHA256 verify + webhook)"]
+  end
+
+  subgraph DataLayer["6. Data Layer"]
+    D_Models["Mongoose Models (User, Farm, Product, Review, Coupon, Order)"]
+    D_Atlas[("MongoDB Atlas")]
+    D_Memory[("In-Memory MongoDB Fallback")]
+  end
+
+  subgraph External["External Services"]
+    E_IndiaPost["India Post Pincode API (api.postalpincode.in)"]
+    E_Razorpay["Razorpay Test Mode (Checkout + Webhooks)"]
+  end
+
+  U_Guest --> C_Pages
+  U_Customer --> C_Pages
+  U_Admin --> C_Pages
+
+  C_Pages --> C_Context
+  C_Pages -.->|"Optional pincode auto-fill"| E_IndiaPost
+  C_Context -->|"Add to cart / Checkout"| C_LoginCheck
+  C_LoginCheck -->|"No"| C_Redirect
+  C_LoginCheck -->|"Yes"| C_Axios
+
+  C_Axios --> S_Middleware
+  S_Middleware --> S_AuthCheck
+  S_AuthCheck -->|"No"| S_Denied
+  S_AuthCheck -->|"Yes (protected routes)"| B_Zod
+  S_Middleware -.->|"Public catalog and health routes"| B_Zod
+
+  B_Zod -->|"Valid"| B_Routes
+  B_Zod -->|"Invalid payload"| B_Error
+  B_Routes -.->|"Operational error"| B_Error
+  B_Routes --> O_Recompute
+
+  O_Recompute -.->|"Optional coupon code"| O_Coupon
+  O_Recompute --> O_PayMethod
+  O_Coupon --> O_PayMethod
+
+  O_PayMethod -->|"Cash on Delivery"| O_COD
+  O_PayMethod -->|"Online"| O_Online
+  O_COD --> O_Stock
+  O_Online -.->|"Optional when keys configured"| E_Razorpay
+  E_Razorpay -.->|"Payment captured / webhook"| O_Online
+  O_Online -->|"Signature verified"| O_Stock
+
+  B_Routes --> D_Models
+  O_Stock --> D_Models
+  D_Models --> D_Atlas
+  D_Models -.->|"If MONGODB_URI empty"| D_Memory
 ```
 
 ---
