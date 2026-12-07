@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Sprout } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
 import Button from '../components/Button';
@@ -11,8 +12,17 @@ const INPUT_CLASS =
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { addToCart } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromState = location.state?.from;
+  const searchParams = new URLSearchParams(location.search);
+  const redirectTo =
+    (fromState ? `${fromState.pathname}${fromState.search || ''}${fromState.hash || ''}` : null) ||
+    searchParams.get('redirectTo') ||
+    '/shop';
+  const pendingCartItem = location.state?.pendingCartItem;
 
   const [form, setForm] = useState({
     name: '',
@@ -28,8 +38,17 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       const user = await register(form);
-      showToast(`Welcome to GreenRoots, ${user.name.split(' ')[0]}!`);
-      navigate('/shop', { replace: true });
+      const firstName = user.name.split(' ')[0];
+      if (pendingCartItem?.product) {
+        const qty = pendingCartItem.quantity || 1;
+        addToCart(pendingCartItem.product, qty, user.id || user._id);
+        showToast(
+          `Welcome to GreenRoots, ${firstName}! Added ${pendingCartItem.product.name} to your basket.`
+        );
+      } else {
+        showToast(`Welcome to GreenRoots, ${firstName}!`);
+      }
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       showToast(getApiErrorMessage(err), 'error');
     } finally {
@@ -127,6 +146,7 @@ export default function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
+            state={location.state}
             className="font-semibold text-forest dark:text-night-accent hover:underline"
           >
             Log in

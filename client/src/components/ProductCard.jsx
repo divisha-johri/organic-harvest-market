@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, MapPin } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency } from '../utils/formatters';
@@ -7,8 +8,11 @@ import Rating from './Rating';
 import Badge from './Badge';
 
 export default function ProductCard({ product }) {
+  const { isAuthenticated } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const outOfStock = product.stock <= 0;
   const lowStock = product.stock > 0 && product.stock <= 5;
@@ -16,6 +20,16 @@ export default function ProductCard({ product }) {
   const handleQuickAdd = (e) => {
     e.preventDefault();
     if (outOfStock) return;
+    if (!isAuthenticated) {
+      showToast('Please log in to add items to your cart', 'warning');
+      navigate('/login', {
+        state: {
+          from: location,
+          pendingCartItem: { product, quantity: 1 },
+        },
+      });
+      return;
+    }
     addToCart(product, 1);
     showToast(`Added ${product.name} to your basket`);
   };

@@ -1,10 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { validateCartProducts } from '../services/api';
+import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
-const CART_STORAGE_KEY = 'greenroots_cart';
+const LEGACY_CART_STORAGE_KEY = 'greenroots_cart';
+const CART_STORAGE_PREFIX = 'greenroots_cart_';
 const CART_VERSION = 2;
 const CartContext = createContext(null);
+
+function getCartStorageKey(userId) {
+  return userId ? `${CART_STORAGE_PREFIX}${userId}` : null;
+}
 
 function normalizeCartItem(item) {
   if (!item || typeof item !== 'object') return null;
@@ -17,9 +23,12 @@ function normalizeCartItem(item) {
   };
 }
 
-function readInitialCart() {
+function readUserCart(userId) {
+  const storageKey = getCartStorageKey(userId);
+  if (!storageKey) return [];
+
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
 
@@ -30,14 +39,14 @@ function readInitialCart() {
       parsed.version !== CART_VERSION ||
       !Array.isArray(parsed.items)
     ) {
-      localStorage.removeItem(CART_STORAGE_KEY);
+      localStorage.removeItem(storageKey);
       return [];
     }
 
     return parsed.items.map(normalizeCartItem).filter(Boolean);
   } catch {
     try {
-      localStorage.removeItem(CART_STORAGE_KEY);
+      localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage cleanup errors
     }
@@ -45,30 +54,53 @@ function readInitialCart() {
   }
 }
 
+function writeUserCart(userId, nextItems) {
+  const storageKey = getCartStorageKey(userId);
+  if (!storageKey) return;
+  try {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({ version: CART_VERSION, items: nextItems })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(readInitialCart);
+  const { user } = useAuth();
+  const userId = user?.id || user?._id || null;
+
+  const [items, setItems] = useState(() => readUserCart(userId));
   const [validating, setValidating] = useState(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
-  const didInitialValidateRef = useRef(false);
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+  const activeUserIdRef = useRef(userId);
   const { showToast } = useToast();
 
+  // Clear legacy shared anonymous cart key if present
   useEffect(() => {
     try {
-      localStorage.setItem(
-        CART_STORAGE_KEY,
-        JSON.stringify({ version: CART_VERSION, items })
-      );
+      localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage cleanup errors
     }
-  }, [items]);
+  }, []);
+
+  // Persist changes to the active user's localStorage cart
+  useEffect(() => {
+    if (!userId || activeUserIdRef.current !== userId) return;
+    writeUserCart(userId, items);
+  }, [items, userId]);
 
   const validateCart = useCallback(
     async ({ showNotification = true } = {}) => {
+      const targetUserId = userIdRef.current;
       const currentItems = itemsRef.current;
-      if (currentItems.length === 0) {
-        return { valid: true, changed: false, items: [] };
+      if (!targetUserId || currentItems.length === 0) {
+        return { valid: true, changed: false, items: currentItems };
       }
 
       const productIds = Array.from(
@@ -145,6 +177,10 @@ export function CartProvider({ children }) {
           });
         }
 
+        if (activeUserIdRef.current !== targetUserId) {
+          return { valid: false, changed: false, items: [] };
+        }
+
         if (stateDiffers) {
           itemsRef.current = nextItems;
           setItems(nextItems);
@@ -165,22 +201,37 @@ export function CartProvider({ children }) {
     [showToast]
   );
 
-  // Validate persisted cart once on app load
+  // Load user's persisted cart on login/mount, or clear in-memory cart on logout
   useEffect(() => {
-    if (didInitialValidateRef.current) return;
-    didInitialValidateRef.current = true;
-    if (itemsRef.current.length > 0) {
+    activeUserIdRef.current = userId;
+    if (!userId) {
+      itemsRef.current = [];
+      setItems([]);
+      return;
+    }
+
+    const savedItems = readUserCart(userId);
+    itemsRef.current = savedItems;
+    setItems(savedItems);
+
+    if (savedItems.length > 0) {
       validateCart({ showNotification: true });
     }
-  }, [validateCart]);
+  }, [userId, validateCart]);
 
-  const addToCart = useCallback((product, quantity = 1) => {
+  const addToCart = useCallback((product, quantity = 1, targetUserId = null) => {
+    const effectiveUserId = targetUserId || userIdRef.current;
+    if (!effectiveUserId) return false;
+
+    const baseItems =
+      effectiveUserId === activeUserIdRef.current
+        ? itemsRef.current
+        : readUserCart(effectiveUserId);
+
     const prodId = String(product._id || product.id || product.slug);
-    setItems((prev) => {
-      const existing = prev.find((i) => i.productId === prodId);
-      if (existing) {
-        const nextQty = Math.min(existing.quantity + quantity, product.stock);
-        return prev.map((i) =>
+    const existing = baseItems.find((i) => i.productId === prodId);
+    const nextItems = existing
+      ? baseItems.map((i) =>
           i.productId === prodId
             ? {
                 ...i,
@@ -189,25 +240,29 @@ export function CartProvider({ children }) {
                 unit: product.unit,
                 imageUrl: product.imageUrl,
                 stock: product.stock,
-                quantity: nextQty,
+                quantity: Math.min(i.quantity + quantity, product.stock),
               }
             : i
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: prodId,
-          name: product.name,
-          price: product.price,
-          unit: product.unit,
-          imageUrl: product.imageUrl,
-          farmName: product.farm?.name || 'Partner Farm',
-          stock: product.stock,
-          quantity: Math.min(quantity, product.stock),
-        },
-      ];
-    });
+        )
+      : [
+          ...baseItems,
+          {
+            productId: prodId,
+            name: product.name,
+            price: product.price,
+            unit: product.unit,
+            imageUrl: product.imageUrl,
+            farmName: product.farm?.name || 'Partner Farm',
+            stock: product.stock,
+            quantity: Math.min(quantity, product.stock),
+          },
+        ];
+
+    writeUserCart(effectiveUserId, nextItems);
+    itemsRef.current = nextItems;
+    activeUserIdRef.current = effectiveUserId;
+    setItems(nextItems);
+    return true;
   }, []);
 
   const updateQuantity = useCallback((productId, quantity) => {

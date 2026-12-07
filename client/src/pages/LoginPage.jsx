@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Sprout } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
 import Button from '../components/Button';
@@ -31,10 +32,17 @@ const INPUT_CLASS =
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { addToCart } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from?.pathname || '/';
+  const fromState = location.state?.from;
+  const searchParams = new URLSearchParams(location.search);
+  const redirectTo =
+    (fromState ? `${fromState.pathname}${fromState.search || ''}${fromState.hash || ''}` : null) ||
+    searchParams.get('redirectTo') ||
+    '/';
+  const pendingCartItem = location.state?.pendingCartItem;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,7 +53,16 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(creds);
-      showToast(`Welcome back, ${user.name.split(' ')[0]}!`);
+      const firstName = user.name.split(' ')[0];
+      if (pendingCartItem?.product) {
+        const qty = pendingCartItem.quantity || 1;
+        addToCart(pendingCartItem.product, qty, user.id || user._id);
+        showToast(
+          `Welcome back, ${firstName}! Added ${pendingCartItem.product.name} to your basket.`
+        );
+      } else {
+        showToast(`Welcome back, ${firstName}!`);
+      }
       navigate(redirectTo, { replace: true });
     } catch (err) {
       showToast(getApiErrorMessage(err), 'error');
@@ -159,6 +176,7 @@ export default function LoginPage() {
           New to GreenRoots?{' '}
           <Link
             to="/register"
+            state={location.state}
             className="font-semibold text-forest dark:text-night-accent hover:underline"
           >
             Create an account

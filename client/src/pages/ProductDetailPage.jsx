@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -31,6 +31,7 @@ import Badge from '../components/Badge';
 export default function ProductDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const { addToCart } = useCart();
   const { showToast } = useToast();
@@ -132,6 +133,16 @@ export default function ProductDetailPage() {
 
   const handleAddToBasket = () => {
     if (outOfStock) return;
+    if (!isAuthenticated) {
+      showToast('Please log in to add items to your cart', 'warning');
+      navigate('/login', {
+        state: {
+          from: location,
+          pendingCartItem: { product, quantity },
+        },
+      });
+      return;
+    }
     addToCart(product, quantity);
     showToast(`Added ${quantity} × ${product.name} to your basket`);
   };
