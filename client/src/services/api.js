@@ -2,8 +2,24 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 const TOKEN_STORAGE_KEY = 'greenroots_token';
+const AUTH_STORAGE_KEYS = [TOKEN_STORAGE_KEY, 'greenroots_user', 'user', 'token'];
 
 export const SERVER_STARTING_MESSAGE = 'Server is starting, retrying...';
+
+/**
+ * Removes all persisted auth tokens/user entries from localStorage and sessionStorage.
+ */
+export function clearStoredAuth() {
+  for (const storage of [localStorage, sessionStorage]) {
+    try {
+      for (const key of AUTH_STORAGE_KEYS) {
+        storage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
 
 /**
  * Shared Axios instance configured with VITE_API_URL and cookie/Bearer auth support.
@@ -32,7 +48,7 @@ api.interceptors.response.use(
     const isAuthAttempt = url.includes('/auth/login') || url.includes('/auth/register');
 
     if (status === 401 && !isAuthAttempt) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      clearStoredAuth();
       window.dispatchEvent(new Event('greenroots:unauthorized'));
     }
 
@@ -71,7 +87,7 @@ export function setStoredToken(token) {
   if (token) {
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
   } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    clearStoredAuth();
   }
 }
 

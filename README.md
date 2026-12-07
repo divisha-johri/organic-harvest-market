@@ -31,7 +31,7 @@ When seeded with the local development `.env` configuration (`npm run seed` or a
 | **Admin** | `admin@greenroots.farm` | `GreenRootsAdmin!2026` | Accesses `/admin` analytics, product/farm CRUD, and all order status updates |
 | **Customer** | `clara@example.com` | `FreshHarvest!2026` | Places orders, cancels placed orders, and writes/edits/deletes own reviews |
 
-In development mode (`import.meta.env.DEV`), `/login` also renders one-click **Demo Customer** and **Demo Admin** buttons using `VITE_DEMO_*` values from `client/.env`. *(Always rotate these credentials before seeding any staging or production database.)*
+*(Always rotate seeded credentials before seeding any staging or production database.)*
 
 ---
 

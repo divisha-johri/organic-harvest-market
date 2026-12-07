@@ -30,18 +30,24 @@ function setTokenCookie(res, token) {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'strict' : 'lax',
+    path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   });
 }
 
 /**
- * Clears the authentication cookie.
+ * Clears the authentication cookie using matching path, secure, and sameSite attributes.
  */
 function clearTokenCookie(res) {
-  res.clearCookie(COOKIE_NAME, {
+  const isProd = env.nodeEnv === 'production';
+  const cookieOpts = {
     httpOnly: true,
-    sameSite: env.nodeEnv === 'production' ? 'strict' : 'lax',
-  });
+    secure: isProd,
+    sameSite: isProd ? 'strict' : 'lax',
+    path: '/',
+  };
+  res.clearCookie(COOKIE_NAME, cookieOpts);
+  res.cookie(COOKIE_NAME, '', { ...cookieOpts, expires: new Date(0) });
 }
 
 module.exports = {

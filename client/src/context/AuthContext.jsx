@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api, {
   addSavedAddress,
+  clearStoredAuth,
   deleteSavedAddress,
   isServerUnreachableError,
   setDefaultSavedAddress,
@@ -17,7 +18,13 @@ export function AuthProvider({ children }) {
   const loadCurrentUser = useCallback(async () => {
     try {
       const { data } = await api.get('/auth/me');
-      setUser(data.data.user);
+      const fetchedUser = data?.data?.user || null;
+      if (!fetchedUser) {
+        clearStoredAuth();
+        setUser(null);
+      } else {
+        setUser(fetchedUser);
+      }
       setLoading(false);
     } catch (err) {
       if (isServerUnreachableError(err)) {
@@ -27,8 +34,8 @@ export function AuthProvider({ children }) {
         }, 3000);
         return;
       }
+      clearStoredAuth();
       setUser(null);
-      setStoredToken(null);
       setLoading(false);
     }
   }, []);
@@ -39,7 +46,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      setStoredToken(null);
+      clearStoredAuth();
       setUser(null);
     };
     window.addEventListener('greenroots:unauthorized', handleUnauthorized);
@@ -63,9 +70,12 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
+    } catch {
+      // Proceed with local auth and cart cleanup even if logout network call fails
     } finally {
-      setStoredToken(null);
+      clearStoredAuth();
       setUser(null);
+      window.dispatchEvent(new Event('greenroots:logout'));
     }
   }, []);
 

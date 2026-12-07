@@ -1109,4 +1109,24 @@ describe('GreenRoots REST API Integration Tests', () => {
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
   });
+
+  it('POST /api/auth/logout clears cookie and GET /api/auth/me returns 401 for missing user tokens', async () => {
+    const logoutRes = await request(app).post('/api/auth/logout');
+    assert.equal(logoutRes.status, 200);
+    const setCookies = logoutRes.headers['set-cookie'] || [];
+    assert.ok(
+      setCookies.some((c) => c.includes('greenroots_token=;') && c.includes('Path=/')),
+      `Expected greenroots_token cookie to be cleared, got: ${JSON.stringify(setCookies)}`
+    );
+
+    const ghostToken = jwt.sign(
+      { id: '507f1f77bcf86cd799439099', role: 'admin' },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+    const ghostMe = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${ghostToken}`);
+    assert.equal(ghostMe.status, 401);
+  });
 });

@@ -7,26 +7,6 @@ import { useToast } from '../context/ToastContext';
 import { getApiErrorMessage } from '../services/api';
 import Button from '../components/Button';
 
-const DEMO_ADMIN =
-  import.meta.env.DEV &&
-  import.meta.env.VITE_DEMO_ADMIN_EMAIL &&
-  import.meta.env.VITE_DEMO_ADMIN_PASSWORD
-    ? {
-        email: import.meta.env.VITE_DEMO_ADMIN_EMAIL,
-        password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD,
-      }
-    : null;
-
-const DEMO_CUSTOMER =
-  import.meta.env.DEV &&
-  import.meta.env.VITE_DEMO_CUSTOMER_EMAIL &&
-  import.meta.env.VITE_DEMO_CUSTOMER_PASSWORD
-    ? {
-        email: import.meta.env.VITE_DEMO_CUSTOMER_EMAIL,
-        password: import.meta.env.VITE_DEMO_CUSTOMER_PASSWORD,
-      }
-    : null;
-
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
 
@@ -74,13 +54,6 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     await performLogin({ email, password });
-  };
-
-  const handleDemoLogin = async (account) => {
-    if (!account) return;
-    setEmail(account.email);
-    setPassword(account.password);
-    await performLogin(account);
   };
 
   return (
@@ -141,36 +114,6 @@ export default function LoginPage() {
             {submitting ? 'Signing in...' : 'Log In'}
           </Button>
         </form>
-
-        {import.meta.env.DEV && (DEMO_ADMIN || DEMO_CUSTOMER) && (
-          <div className="mt-6 pt-5 border-t border-bark/10 dark:border-night-border space-y-2.5">
-            <p className="text-[11px] uppercase tracking-wider font-semibold text-bark/55 dark:text-night-muted text-center">
-              Development Demo Login
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {DEMO_CUSTOMER && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={submitting}
-                  onClick={() => handleDemoLogin(DEMO_CUSTOMER)}
-                >
-                  Demo Customer
-                </Button>
-              )}
-              {DEMO_ADMIN && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={submitting}
-                  onClick={() => handleDemoLogin(DEMO_ADMIN)}
-                >
-                  Demo Admin
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
 
         <p className="text-center text-sm text-bark/70 dark:text-night-muted mt-6">
           New to GreenRoots?{' '}

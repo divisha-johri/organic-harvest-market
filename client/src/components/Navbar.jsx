@@ -23,7 +23,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout();
     setMobileOpen(false);
-    navigate('/');
+    navigate('/', { replace: true });
   };
 
   const navLinkClass = ({ isActive }) =>

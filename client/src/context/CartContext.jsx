@@ -219,6 +219,16 @@ export function CartProvider({ children }) {
     }
   }, [userId, validateCart]);
 
+  useEffect(() => {
+    const handleLogoutCleanup = () => {
+      activeUserIdRef.current = null;
+      itemsRef.current = [];
+      setItems([]);
+    };
+    window.addEventListener('greenroots:logout', handleLogoutCleanup);
+    return () => window.removeEventListener('greenroots:logout', handleLogoutCleanup);
+  }, []);
+
   const addToCart = useCallback((product, quantity = 1, targetUserId = null) => {
     const effectiveUserId = targetUserId || userIdRef.current;
     if (!effectiveUserId) return false;
