@@ -44,9 +44,10 @@ export default function Footer() {
           <h2 className="font-serif text-base font-semibold text-white mb-3">Marketplace</h2>
           <ul className="space-y-2 text-sm text-cream/75 dark:text-night-muted">
             <li><Link to="/shop" className="hover:text-white transition">All Organic Produce</Link></li>
+            <li><Link to="/fast-food" className="hover:text-white transition">Farm Café &amp; Fast Food</Link></li>
             <li><Link to="/shop?category=Vegetables" className="hover:text-white transition">Fresh Vegetables</Link></li>
             <li><Link to="/shop?category=Fruits" className="hover:text-white transition">Orchard Fruits</Link></li>
-            <li><Link to="/shop?category=Dairy%20%26%20Eggs" className="hover:text-white transition">Pasture Dairy & Eggs</Link></li>
+            <li><Link to="/shop?category=Dairy%20%26%20Eggs" className="hover:text-white transition">Pasture Dairy &amp; Eggs</Link></li>
           </ul>
         </div>
 

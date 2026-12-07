@@ -83,6 +83,8 @@ const getProducts = asyncHandler(async (req, res) => {
 
   if (category && category !== 'All') {
     filter.category = category;
+  } else if (!isAdminIncludeInactive) {
+    filter.category = { $ne: 'Fast Food' };
   }
 
   if (farm) {

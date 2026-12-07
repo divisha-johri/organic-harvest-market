@@ -9,6 +9,7 @@ import AdminRoute from './components/AdminRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
+import FastFoodPage from './pages/FastFoodPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import FarmsPage from './pages/FarmsPage';
 import CartPage from './pages/CartPage';
@@ -58,6 +59,7 @@ function AnimatedRoutes() {
       <Routes location={location}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/shop" element={<ShopPage />} />
+                  <Route path="/fast-food" element={<FastFoodPage />} />
                   <Route path="/products/:id" element={<ProductDetailPage />} />
                   <Route path="/farms" element={<FarmsPage />} />
                   <Route

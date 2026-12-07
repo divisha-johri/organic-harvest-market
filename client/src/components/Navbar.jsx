@@ -70,6 +70,9 @@ export default function Navbar() {
           <NavLink to="/shop" className={navLinkClass}>
             Harvest Market
           </NavLink>
+          <NavLink to="/fast-food" className={navLinkClass}>
+            Fast Food
+          </NavLink>
           <NavLink to="/farms" className={navLinkClass}>
             Our Farms
           </NavLink>
@@ -258,6 +261,9 @@ export default function Navbar() {
           </Link>
           <Link to="/shop" onClick={() => setMobileOpen(false)} className="block py-1.5 text-sm font-medium text-forest dark:text-night-text">
             Harvest Market
+          </Link>
+          <Link to="/fast-food" onClick={() => setMobileOpen(false)} className="block py-1.5 text-sm font-medium text-forest dark:text-night-text">
+            Fast Food
           </Link>
           <Link to="/farms" onClick={() => setMobileOpen(false)} className="block py-1.5 text-sm font-medium text-forest dark:text-night-text">
             Our Farms

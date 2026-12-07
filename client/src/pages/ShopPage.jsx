@@ -18,7 +18,7 @@ import Modal from '../components/Modal';
 import Badge from '../components/Badge';
 import Rating from '../components/Rating';
 
-const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey', 'Fast Food'];
+const CATEGORIES = ['All', 'Vegetables', 'Fruits', 'Herbs', 'Dairy & Eggs', 'Grains & Honey'];
 const SEASONS = ['All', 'Spring', 'Summer', 'Autumn', 'Winter', 'Year-Round'];
 const SORT_LABELS = {
   price_asc: 'Price: Low to High',
@@ -39,7 +39,8 @@ export default function ShopPage() {
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   const search = searchParams.get('search') || '';
-  const category = searchParams.get('category') || 'All';
+  const requestedCategory = searchParams.get('category') || 'All';
+  const category = CATEGORIES.includes(requestedCategory) ? requestedCategory : 'All';
   const farm = searchParams.get('farm') || '';
   const season = searchParams.get('season') || 'All';
   const minPrice = searchParams.get('minPrice') || '';

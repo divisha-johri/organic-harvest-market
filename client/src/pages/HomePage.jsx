@@ -14,6 +14,7 @@ import {
   Sparkles,
   Sprout,
   Star,
+  UtensilsCrossed,
 } from 'lucide-react';
 import api, { getApiErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
@@ -61,13 +62,6 @@ const CATEGORIES = [
     bgClass: 'bg-linen dark:bg-night-elevated',
     iconColor: 'text-harvest dark:text-amber-300',
     path: 'M12 3v18M8 7l4 3 4-3M7.5 12l4.5 3 4.5-3M8.5 17l3.5 2.5 3.5-2.5',
-  },
-  {
-    name: 'Fast Food',
-    desc: 'Artisanal burgers, wraps & farm bowls',
-    bgClass: 'bg-terracotta-light/85 dark:bg-turmeric/15',
-    iconColor: 'text-terracotta dark:text-turmeric',
-    path: 'M4 11c0-4 3.6-7 8-7s8 3 8 7H4zm0 4h16M5 18h14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18zm7-14c1.2-1.8 3-2.5 4.5-2',
   },
 ];
 
@@ -867,7 +861,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {CATEGORIES.map((cat) => (
             <Link
               key={cat.name}
@@ -894,6 +888,32 @@ export default function HomePage() {
               <p className="text-xs text-bark/75 dark:text-night-muted mt-1">{cat.desc}</p>
             </Link>
           ))}
+        </div>
+
+        {/* Dedicated Farm Kitchen / Fast Food Promo Card */}
+        <div className="mt-8 rounded-3xl bg-gradient-to-r from-[#2B1710] via-[#4A2516] to-[#123524] dark:from-[#1A110E] dark:via-[#2C1912] dark:to-[#0F241B] border border-turmeric/35 p-6 sm:p-8 text-cream shadow-card flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-turmeric text-[#123524] text-xs font-extrabold uppercase tracking-wider">
+              <UtensilsCrossed className="w-3.5 h-3.5" aria-hidden="true" />
+              New • GreenRoots Farm Café
+            </span>
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+              Craving Ready-to-Eat? Try Farm-Fresh Fast Food
+            </h3>
+            <p className="text-sm text-cream/90 leading-relaxed">
+              Wood-fired flatbreads, smoky paneer sourdough burgers, avocado corn wraps &amp; cold-pressed Alphonso mango shakes—made to order from harvest produce starting at {formatCurrency(129)}.
+            </p>
+          </div>
+          <Link
+            to="/fast-food"
+            className="group shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-terracotta text-cream hover:bg-terracotta-dark dark:bg-turmeric dark:text-night-bg dark:hover:bg-turmeric-glow font-semibold text-sm shadow-sm transition-all duration-200"
+          >
+            <span>Explore Fast Food Menu</span>
+            <ArrowRight
+              className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
       </RevealSection>
 

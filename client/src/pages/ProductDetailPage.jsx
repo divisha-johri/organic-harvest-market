@@ -212,10 +212,11 @@ export default function ProductDetailPage() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
       <div>
         <Link
-          to="/shop"
+          to={product.category === 'Fast Food' ? '/fast-food' : '/shop'}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft mb-6"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Harvest Market
+          <ArrowLeft className="w-4 h-4" />{' '}
+          {product.category === 'Fast Food' ? 'Back to Farm Café & Fast Food' : 'Back to Harvest Market'}
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">

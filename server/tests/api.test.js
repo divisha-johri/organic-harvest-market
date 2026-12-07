@@ -123,9 +123,35 @@ describe('GreenRoots REST API Integration Tests', () => {
     assert.match(prodRes.body.data.products[0].name, /Kale/);
     seededProductId = prodRes.body.data.products[0]._id;
 
+    const allHarvestRes = await request(app).get('/api/products?limit=50');
+    assert.equal(allHarvestRes.status, 200);
+    assert.equal(allHarvestRes.body.data.products.length, 12);
+    assert.equal(
+      allHarvestRes.body.data.products.some((p) => p.category === 'Fast Food'),
+      false
+    );
+
+    const allCategoryRes = await request(app).get('/api/products?category=All&limit=50');
+    assert.equal(allCategoryRes.status, 200);
+    assert.equal(allCategoryRes.body.data.products.length, 12);
+    assert.equal(
+      allCategoryRes.body.data.products.some((p) => p.category === 'Fast Food'),
+      false
+    );
+
     const fastFoodRes = await request(app).get('/api/products?category=Fast%20Food');
     assert.equal(fastFoodRes.status, 200);
     assert.equal(fastFoodRes.body.data.products.length, 6);
+
+    const adminAllRes = await request(app)
+      .get('/api/products?limit=50&includeInactive=true')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(adminAllRes.status, 200);
+    assert.equal(adminAllRes.body.data.products.length, 18);
+    assert.equal(
+      adminAllRes.body.data.products.some((p) => p.category === 'Fast Food'),
+      true
+    );
   });
 
   it('Admin product CRUD enforces role-based access control', async () => {
