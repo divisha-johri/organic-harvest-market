@@ -73,6 +73,8 @@ export function CartProvider({ children }) {
 
   const [items, setItems] = useState(() => readUserCart(userId));
   const [validating, setValidating] = useState(false);
+  const [lastAddedItem, setLastAddedItem] = useState(null);
+  const miniCartTimerRef = useRef(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const userIdRef = useRef(userId);
@@ -221,12 +223,22 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     const handleLogoutCleanup = () => {
+      if (miniCartTimerRef.current) clearTimeout(miniCartTimerRef.current);
       activeUserIdRef.current = null;
       itemsRef.current = [];
       setItems([]);
+      setLastAddedItem(null);
     };
     window.addEventListener('greenroots:logout', handleLogoutCleanup);
-    return () => window.removeEventListener('greenroots:logout', handleLogoutCleanup);
+    return () => {
+      if (miniCartTimerRef.current) clearTimeout(miniCartTimerRef.current);
+      window.removeEventListener('greenroots:logout', handleLogoutCleanup);
+    };
+  }, []);
+
+  const dismissMiniCart = useCallback(() => {
+    if (miniCartTimerRef.current) clearTimeout(miniCartTimerRef.current);
+    setLastAddedItem(null);
   }, []);
 
   const addToCart = useCallback((product, quantity = 1, targetUserId = null) => {
@@ -272,6 +284,22 @@ export function CartProvider({ children }) {
     itemsRef.current = nextItems;
     activeUserIdRef.current = effectiveUserId;
     setItems(nextItems);
+
+    if (effectiveUserId === activeUserIdRef.current) {
+      if (miniCartTimerRef.current) clearTimeout(miniCartTimerRef.current);
+      setLastAddedItem({
+        productId: prodId,
+        name: product.name,
+        price: product.price,
+        unit: product.unit,
+        imageUrl: product.imageUrl,
+        quantity: Math.max(1, Number(quantity) || 1),
+        timestamp: Date.now(),
+      });
+      miniCartTimerRef.current = setTimeout(() => {
+        setLastAddedItem(null);
+      }, 3800);
+    }
     return true;
   }, []);
 
@@ -292,6 +320,8 @@ export function CartProvider({ children }) {
   }, []);
 
   const clearCart = useCallback(() => {
+    if (miniCartTimerRef.current) clearTimeout(miniCartTimerRef.current);
+    setLastAddedItem(null);
     setItems([]);
   }, []);
 
@@ -319,6 +349,8 @@ export function CartProvider({ children }) {
       shippingEstimate,
       taxEstimate,
       totalEstimate,
+      lastAddedItem,
+      dismissMiniCart,
       addToCart,
       updateQuantity,
       removeFromCart,
@@ -333,6 +365,8 @@ export function CartProvider({ children }) {
       shippingEstimate,
       taxEstimate,
       totalEstimate,
+      lastAddedItem,
+      dismissMiniCart,
       addToCart,
       updateQuantity,
       removeFromCart,

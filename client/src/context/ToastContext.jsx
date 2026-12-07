@@ -26,26 +26,26 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 shadow-lg border text-sm font-medium transition-all ${
+            className={`pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3.5 shadow-float border text-sm font-medium transition-all ${
               toast.type === 'error'
                 ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-950/95 dark:border-red-800 dark:text-red-100'
                 : toast.type === 'warning'
-                  ? 'bg-harvest-light border-amber-300 text-amber-950 dark:bg-amber-950/95 dark:border-amber-700 dark:text-amber-100'
-                  : 'bg-forest text-cream border-forest-light dark:bg-night-elevated dark:text-night-text dark:border-night-border'
+                  ? 'bg-turmeric-light border-turmeric/40 text-bark dark:bg-amber-950/95 dark:border-amber-700 dark:text-amber-100'
+                  : 'bg-forest text-cream border-leaf/40 dark:bg-night-elevated dark:text-night-text dark:border-night-border'
             }`}
           >
             {toast.type === 'error' ? (
               <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
             ) : toast.type === 'warning' ? (
-              <AlertCircle className="w-5 h-5 text-harvest dark:text-amber-300 shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-turmeric-dark dark:text-turmeric shrink-0 mt-0.5" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-sage dark:text-night-accent shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-sage-soft dark:text-night-accent shrink-0 mt-0.5" />
             )}
             <span className="flex-1">{toast.message}</span>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
-              className="opacity-70 hover:opacity-100"
+              className="p-1 rounded-full opacity-75 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-white/60 transition"
               aria-label="Dismiss notification"
             >
               <X className="w-4 h-4" />

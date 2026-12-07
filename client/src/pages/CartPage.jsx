@@ -3,6 +3,7 @@ import { Trash2, Minus, Plus, ArrowRight, ShoppingBasket } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatCurrency } from '../utils/formatters';
 import EmptyState from '../components/EmptyState';
+import { AnimatedCurrency, CheckoutStepper } from '../components/Badge';
 
 export default function CartPage() {
   const {
@@ -20,6 +21,7 @@ export default function CartPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-14">
         <EmptyState
+          illustration="cart"
           title="Your harvest basket is empty"
           description="Explore freshly picked vegetables, orchard fruits, herbs, and pasture staples from our local partner farms."
           actionLabel="Browse Harvest Market"
@@ -33,6 +35,7 @@ export default function CartPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <CheckoutStepper activeStep={0} />
       <div className="flex items-center gap-2.5 mb-8">
         <ShoppingBasket className="w-7 h-7 text-forest dark:text-night-accent" />
         <h1 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
@@ -59,12 +62,12 @@ export default function CartPage() {
                 >
                   {item.name}
                 </Link>
-                <p className="text-xs text-bark/65 dark:text-night-muted mb-1">
+                <p className="text-xs text-bark/75 dark:text-night-muted mb-1">
                   From {item.farmName}
                 </p>
-                <p className="text-sm font-semibold text-forest dark:text-night-accent">
+                <p className="gr-price text-sm">
                   {formatCurrency(item.price)}{' '}
-                  <span className="font-normal text-bark/60 dark:text-night-muted">/ {item.unit}</span>
+                  <span className="font-normal text-bark/75 dark:text-night-muted">/ {item.unit}</span>
                 </p>
               </div>
 
@@ -97,7 +100,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   onClick={() => removeFromCart(item.productId)}
-                  className="p-2 text-bark/50 hover:text-red-600 rounded-full hover:bg-red-50 dark:text-night-muted dark:hover:text-red-300 dark:hover:bg-red-950/40 transition"
+                  className="p-2 text-bark/70 hover:text-red-600 rounded-full hover:bg-red-50 dark:text-night-muted dark:hover:text-red-300 dark:hover:bg-red-950/40 transition"
                   aria-label="Remove item"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -138,14 +141,18 @@ export default function CartPage() {
             </div>
             <div className="border-t border-bark/10 dark:border-night-border pt-3 flex justify-between text-base font-bold text-forest dark:text-night-text">
               <span>Estimated Total</span>
-              <span>{formatCurrency(totalEstimate)}</span>
+              <AnimatedCurrency
+                value={totalEstimate}
+                formatter={formatCurrency}
+                className="gr-price text-lg"
+              />
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => navigate('/checkout')}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft font-semibold text-sm transition"
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-terracotta text-cream hover:bg-terracotta-dark dark:bg-turmeric dark:text-night-bg dark:hover:bg-turmeric-glow font-semibold text-sm shadow-card hover:shadow-card-hover transition-all duration-200"
           >
             Proceed to Checkout <ArrowRight className="w-4 h-4" />
           </button>

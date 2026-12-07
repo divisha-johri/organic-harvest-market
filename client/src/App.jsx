@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
@@ -30,9 +30,31 @@ export default function App() {
         <AuthProvider>
           <CartProvider>
             <div className="min-h-screen flex flex-col bg-cream text-bark dark:bg-night-bg dark:text-night-text transition-colors duration-200">
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
+              >
+                Skip to main content
+              </a>
               <Navbar />
-              <main className="flex-1">
-                <Routes>
+              <main id="main-content" className="flex-1">
+                <AnimatedRoutes />
+              </main>
+              <Footer />
+            </div>
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
+}
+
+function AnimatedRoutes() {
+  const location = useLocation();
+  return (
+    <div key={location.pathname} className="gr-page-enter">
+      <Routes location={location}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/shop" element={<ShopPage />} />
                   <Route path="/products/:id" element={<ProductDetailPage />} />
@@ -97,14 +119,7 @@ export default function App() {
                     }
                   />
                   <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </main>
-              <Footer />
-            </div>
-          </CartProvider>
-        </AuthProvider>
-      </ToastProvider>
-      </BrowserRouter>
-    </ErrorBoundary>
+      </Routes>
+    </div>
   );
 }

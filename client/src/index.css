@@ -3,15 +3,449 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --gr-bg: #FBF8F3;
+    --gr-surface: #FFFFFF;
+    --gr-elevated: #F3EDE2;
+    --gr-text: #123524;
+    --gr-muted: #3A5446;
+    --gr-forest: #123524;
+    --gr-leaf: #2D6A4F;
+    --gr-turmeric: #E9A825;
+    --gr-accent: #C85A28;
+    --gr-ring: rgba(200, 90, 40, 0.7);
+  }
+
   html.dark {
     color-scheme: dark;
+    --gr-bg: #0B1310;
+    --gr-surface: #13201B;
+    --gr-elevated: #1B2D25;
+    --gr-text: #F4F0E8;
+    --gr-muted: #B2C4B8;
+    --gr-forest: #52B788;
+    --gr-leaf: #52B788;
+    --gr-turmeric: #E9A825;
+    --gr-accent: #E9A825;
+    --gr-ring: rgba(233, 168, 37, 0.72);
   }
 
   body {
-    @apply bg-cream text-bark font-sans transition-colors duration-200 dark:bg-night-bg dark:text-night-text;
+    @apply bg-cream text-bark font-sans text-base leading-relaxed antialiased transition-colors duration-200 dark:bg-night-bg dark:text-night-text;
+    background-image:
+      radial-gradient(60rem 36rem at 8% -4%, rgba(233, 168, 37, 0.08), transparent 60%),
+      radial-gradient(50rem 34rem at 96% 12%, rgba(45, 106, 79, 0.07), transparent 58%);
   }
 
-  h1, h2, h3, .font-display {
-    @apply font-serif;
+  html.dark body {
+    background-image:
+      radial-gradient(58rem 34rem at 10% -4%, rgba(82, 183, 136, 0.08), transparent 60%),
+      radial-gradient(48rem 32rem at 94% 14%, rgba(233, 168, 37, 0.06), transparent 58%);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    @apply font-serif tracking-tight;
+  }
+
+  h1 {
+    @apply text-3xl sm:text-4xl leading-tight font-bold;
+  }
+
+  h2 {
+    @apply text-2xl sm:text-3xl leading-snug font-bold;
+  }
+
+  h3 {
+    @apply text-xl leading-snug font-semibold;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--gr-ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .gr-card {
+    @apply rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border shadow-card transition-all duration-200;
+  }
+
+  .gr-card-interactive {
+    @apply gr-card hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .gr-price {
+    @apply font-sans font-bold tabular-nums text-terracotta dark:text-turmeric;
+  }
+
+  .gr-grain {
+    position: relative;
+  }
+
+  .gr-grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    z-index: 1;
+  }
+
+  .gr-ambient-glow {
+    background-image:
+      radial-gradient(38rem 22rem at 85% 15%, rgba(233, 168, 37, 0.16), transparent 65%),
+      radial-gradient(32rem 22rem at 15% 85%, rgba(82, 183, 136, 0.14), transparent 65%);
+  }
+
+  .gr-reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gr-reveal-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .gr-story-card {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.96);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gr-story-card-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .gr-word-rise {
+    display: inline-block;
+    animation: grWordRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gr-marquee {
+    overflow: hidden;
+  }
+
+  .gr-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: grMarqueeScroll 26s linear infinite;
+  }
+
+  .gr-marquee:hover .gr-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .gr-page-enter {
+    animation: grPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gr-chip-enter {
+    animation: grChipEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gr-cart-bump {
+    animation: grCartBump 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gr-skeleton {
+    @apply bg-bark/10 dark:bg-night-elevated rounded-xl;
+    animation: grPulseOpacity 1.5s ease-in-out infinite;
+  }
+
+  .gr-bar-grow {
+    transform-origin: bottom;
+    animation: grBarGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gr-check-circle {
+    transform-origin: center;
+    animation: grCheckPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .gr-check-stroke {
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: grCheckDraw 0.55s 0.18s ease-out forwards;
+  }
+}
+
+@keyframes grPageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes grChipEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grCartBump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.24);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes grPulseOpacity {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes grBarGrow {
+  from {
+    opacity: 0.35;
+    transform: scaleY(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes grCheckPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grCheckDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes grFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0) rotate(4deg);
+  }
+}
+
+@keyframes grFloatDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-10px, -18px, 0) rotate(-5deg);
+  }
+}
+
+@keyframes grSunPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes grSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes grWordRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes grMarqueeScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes grOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes grCrateGlide {
+  0%, 100% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  50% {
+    transform: translate3d(4px, -2px, 0);
+  }
+}
+
+@keyframes grMistDrift {
+  0%, 100% {
+    transform: translate3d(-3%, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -2%, 0) scale(1.04);
+  }
+}
+
+@keyframes grParticleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.75);
+  }
+  30% {
+    opacity: 0.75;
+  }
+  75% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, -44px, 0) scale(1.05);
+  }
+}
+
+.gr-float-slow {
+  animation: grFloatSlow 9s ease-in-out infinite;
+}
+
+.gr-float-drift {
+  animation: grFloatDrift 12s ease-in-out infinite;
+}
+
+.gr-sun-pulse {
+  transform-origin: center;
+  animation: grSunPulse 7s ease-in-out infinite;
+}
+
+.gr-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: grSway 6s ease-in-out infinite;
+}
+
+.gr-sway-delayed {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: grSway 7.5s 1.2s ease-in-out infinite;
+}
+
+.gr-orbit {
+  transform-origin: center;
+  animation: grOrbit 38s linear infinite;
+}
+
+.gr-crate-glide {
+  animation: grCrateGlide 3.4s ease-in-out infinite;
+}
+
+.gr-mist-slow {
+  animation: grMistDrift 16s ease-in-out infinite;
+}
+
+.gr-mist-drift {
+  animation: grMistDrift 22s 2.5s ease-in-out infinite reverse;
+}
+
+.gr-particle {
+  animation: grParticleRise 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gr-reveal,
+  .gr-reveal-visible,
+  .gr-story-card,
+  .gr-story-card-visible,
+  .gr-word-rise,
+  .gr-page-enter,
+  .gr-chip-enter,
+  .gr-cart-bump,
+  .gr-skeleton,
+  .gr-bar-grow,
+  .gr-check-circle {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+
+  .gr-check-stroke {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .gr-float-slow,
+  .gr-float-drift,
+  .gr-sun-pulse,
+  .gr-sway,
+  .gr-sway-delayed,
+  .gr-orbit,
+  .gr-crate-glide,
+  .gr-mist-slow,
+  .gr-mist-drift,
+  .gr-particle {
+    animation: none;
+  }
+
+  .gr-marquee-track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .gr-marquee-dup {
+    display: none;
   }
 }

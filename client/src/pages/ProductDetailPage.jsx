@@ -22,7 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { ProductDetailSkeleton } from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import Rating from '../components/Rating';
@@ -100,7 +100,7 @@ export default function ProductDetailPage() {
     fetchReviews(reviewPage);
   }, [fetchReviews, reviewPage]);
 
-  if (loading) return <LoadingSpinner />;
+  if (loading) return <ProductDetailSkeleton />;
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
@@ -246,9 +246,9 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="text-3xl font-bold text-forest dark:text-night-text">
+            <div className="gr-price text-3xl">
               {formatCurrency(product.price)}
-              <span className="text-base font-normal text-bark/60 dark:text-night-muted">
+              <span className="text-base font-normal text-bark/65 dark:text-night-muted">
                 {' '}
                 / {product.unit}
               </span>
@@ -283,10 +283,10 @@ export default function ProductDetailPage() {
                 type="button"
                 disabled={outOfStock}
                 onClick={handleAddToBasket}
-                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-sm transition ${
+                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-sm transition-all duration-200 ${
                   outOfStock
                     ? 'bg-bark/10 text-bark/40 dark:bg-night-elevated dark:text-night-muted/50 cursor-not-allowed'
-                    : 'bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft shadow-sm'
+                    : 'bg-terracotta text-cream hover:bg-terracotta-dark dark:bg-turmeric dark:text-night-bg dark:hover:bg-turmeric-glow shadow-card hover:shadow-card-hover'
                 }`}
               >
                 <ShoppingBasket className="w-4 h-4" />
@@ -294,7 +294,7 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            <p className="text-xs text-bark/65 dark:text-night-muted">
+            <p className="text-xs text-bark/75 dark:text-night-muted">
               {outOfStock
                 ? 'Check back next harvest cycle.'
                 : `${product.stock} ${product.unit}(s) freshly available`}

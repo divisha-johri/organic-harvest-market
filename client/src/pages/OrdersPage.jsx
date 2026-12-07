@@ -8,7 +8,7 @@ import {
   formatOrderStatus,
   formatPaymentMethod,
 } from '../utils/formatters';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { OrdersListSkeleton } from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import Badge, {
@@ -38,7 +38,7 @@ export default function OrdersPage() {
     loadOrders();
   }, [loadOrders]);
 
-  if (loading) return <LoadingSpinner label="Loading your harvest orders..." />;
+  if (loading) return <OrdersListSkeleton />;
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
@@ -58,6 +58,7 @@ export default function OrdersPage() {
 
       {orders.length === 0 ? (
         <EmptyState
+          illustration="orders"
           title="You haven't placed an order yet"
           description="Start building your first farm-fresh organic crate from our local growers."
           actionLabel="Explore Produce"
@@ -77,7 +78,7 @@ export default function OrdersPage() {
                     {order.orderNumber}
                     <ArrowRight className="w-4 h-4 opacity-60 group-hover:translate-x-0.5 transition-transform" />
                   </span>
-                  <div className="flex items-center gap-3 text-xs text-bark/65 dark:text-night-muted mt-0.5">
+                  <div className="flex items-center gap-3 text-xs text-bark/75 dark:text-night-muted mt-0.5">
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
                       {formatDate(order.createdAt)}
@@ -136,7 +137,7 @@ export default function OrdersPage() {
                       <p className="text-sm font-semibold text-forest dark:text-night-text truncate">
                         {item.name}
                       </p>
-                      <p className="text-xs text-bark/65 dark:text-night-muted">
+                      <p className="text-xs text-bark/75 dark:text-night-muted">
                         {item.quantity} × {formatCurrency(item.price)} / {item.unit} · {item.farmName}
                       </p>
                     </div>

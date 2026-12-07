@@ -13,7 +13,7 @@ export default function ThemeToggle({ className = '' }) {
       onClick={toggleTheme}
       aria-label="Toggle dark mode"
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-bark/15 bg-linen/80 text-forest hover:bg-sage-soft/70 dark:border-night-border dark:bg-night-elevated dark:text-night-accent dark:hover:bg-night-border transition-colors ${className}`}
+      className={`relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-bark/15 bg-linen/90 text-turmeric-dark hover:bg-turmeric-light/60 dark:border-night-border dark:bg-night-elevated dark:text-turmeric dark:hover:bg-night-border transition-colors shadow-sm ${className}`}
     >
       <Sun
         className={`w-4 h-4 transition-all duration-300 ${

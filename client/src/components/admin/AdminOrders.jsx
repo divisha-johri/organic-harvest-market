@@ -58,16 +58,16 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
 
   return (
     <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border overflow-x-auto shadow-sm">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-linen/70 dark:bg-night-elevated text-xs uppercase text-bark/65 dark:text-night-muted">
+      <table className="w-full text-left text-sm border-collapse">
+        <thead className="bg-linen/90 dark:bg-night-elevated border-b border-bark/10 dark:border-night-border text-xs uppercase tracking-wider text-bark/80 dark:text-night-muted">
           <tr>
-            <th className="px-4 py-3">Order</th>
-            <th className="px-4 py-3">Customer</th>
-            <th className="px-4 py-3">Items</th>
-            <th className="px-4 py-3">Total</th>
-            <th className="px-4 py-3">Payment</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Update</th>
+            <th className="px-4 py-3.5 font-semibold">Order</th>
+            <th className="px-4 py-3.5 font-semibold">Customer</th>
+            <th className="px-4 py-3.5 font-semibold">Items</th>
+            <th className="px-4 py-3.5 font-semibold">Total</th>
+            <th className="px-4 py-3.5 font-semibold">Payment</th>
+            <th className="px-4 py-3.5 font-semibold">Status</th>
+            <th className="px-4 py-3.5 font-semibold">Update</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-bark/10 dark:divide-night-border">
@@ -78,24 +78,27 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
               order.status !== 'cancelled';
 
             return (
-              <tr key={order._id} className="hover:bg-cream/50 dark:hover:bg-night-elevated/50">
-                <td className="px-4 py-3 font-semibold text-forest dark:text-night-accent">
+              <tr
+                key={order._id}
+                className="odd:bg-white even:bg-cream/35 dark:odd:bg-night-surface dark:even:bg-night-elevated/30 hover:bg-linen/50 dark:hover:bg-night-elevated/60 transition-colors"
+              >
+                <td className="px-4 py-3.5 font-semibold text-forest dark:text-night-accent whitespace-nowrap">
                   <Link to={`/orders/${order._id}`} className="hover:underline">
                     {order.orderNumber}
                   </Link>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3.5">
                   <div className="font-medium text-bark dark:text-night-text">
                     {order.user?.name || order.shippingAddress.fullName}
                   </div>
-                  <div className="text-xs text-bark/60 dark:text-night-muted">
+                  <div className="text-xs text-bark/75 dark:text-night-muted">
                     {order.user?.email}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-xs text-bark/75 dark:text-night-muted">
+                <td className="px-4 py-3.5 text-xs text-bark/80 dark:text-night-muted max-w-xs">
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
                 </td>
-                <td className="px-4 py-3 font-bold text-forest dark:text-night-text">
+                <td className="px-4 py-3.5 font-bold text-forest dark:text-night-text tabular-nums whitespace-nowrap">
                   {formatCurrency(order.totalPrice)}
                 </td>
                 <td className="px-4 py-3 space-y-1">
@@ -112,7 +115,7 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
                     </Badge>
                   </div>
                   {order.razorpayPaymentId && (
-                    <div className="text-[11px] font-mono text-bark/60 dark:text-night-muted">
+                    <div className="text-[11px] font-mono text-bark/75 dark:text-night-muted">
                       {order.razorpayPaymentId}
                     </div>
                   )}
@@ -156,7 +159,7 @@ export default function AdminOrders({ orders, onOrderUpdated }) {
           })}
           {orders.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-4 py-8 text-center text-bark/60 dark:text-night-muted">
+              <td colSpan={7} className="px-4 py-8 text-center text-bark/75 dark:text-night-muted">
                 No customer orders placed yet.
               </td>
             </tr>

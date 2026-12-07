@@ -55,7 +55,11 @@ export default function Rating({
 
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="inline-flex items-center gap-0.5" aria-label={`${activeValue.toFixed(1)} out of 5 stars`}>
+      <span
+        role="img"
+        className="inline-flex items-center gap-0.5"
+        aria-label={`${activeValue.toFixed(1)} out of 5 stars`}
+      >
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
@@ -73,7 +77,7 @@ export default function Rating({
         </span>
       )}
       {count !== undefined && (
-        <span className="text-xs text-bark/60 dark:text-night-muted">({count})</span>
+        <span className="text-xs text-bark/75 dark:text-night-muted">({count})</span>
       )}
     </span>
   );

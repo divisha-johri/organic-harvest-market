@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { CheckCircle2, CreditCard, MapPin, Package, ShoppingBag, Truck } from 'lucide-react';
+import { CreditCard, MapPin, Package, ShoppingBag, Truck } from 'lucide-react';
 import { getApiErrorMessage, getOrderById } from '../services/api';
 import {
   formatCurrency,
@@ -9,7 +9,7 @@ import {
 } from '../utils/formatters';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
-import Badge, { PAYMENT_STATUS_BADGE_VARIANT } from '../components/Badge';
+import Badge, { CheckoutStepper, PAYMENT_STATUS_BADGE_VARIANT } from '../components/Badge';
 
 function getEstimatedDeliveryRange(createdAt) {
   const base = createdAt ? new Date(createdAt) : new Date();
@@ -58,6 +58,7 @@ export default function OrderSuccessPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
         <EmptyState
+          illustration="orders"
           title="Order confirmation unavailable"
           description={error || 'We could not locate this order.'}
           actionLabel="Go to My Orders"
@@ -68,12 +69,74 @@ export default function OrderSuccessPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <CheckoutStepper activeStep={3} />
       <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 sm:p-10 shadow-sm space-y-8">
         {/* Thank-you banner */}
         <div className="text-center space-y-3 border-b border-bark/10 dark:border-night-border pb-8">
-          <div className="w-16 h-16 rounded-full bg-sage-soft text-forest dark:bg-emerald-950/70 dark:text-night-accent flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-9 h-9" />
+          <div
+            className="relative w-28 h-24 mx-auto flex items-center justify-center"
+            aria-hidden="true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="gr-float-slow absolute top-1 left-2 w-5 h-5 text-leaf/80 dark:text-night-accent/80"
+              fill="none"
+            >
+              <path
+                d="M5 19C6 11 11 5 19 4C18 12 13 18 5 19Z"
+                fill="currentColor"
+                opacity="0.85"
+              />
+              <path
+                d="M5 19C9 15 13 10 18 5"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            <svg
+              viewBox="0 0 24 24"
+              className="gr-float-drift absolute top-2 right-1 w-4 h-4 text-sage dark:text-sage-soft"
+              fill="none"
+            >
+              <path
+                d="M19 19C18 11 13 5 5 4C6 12 11 18 19 19Z"
+                fill="currentColor"
+                opacity="0.85"
+              />
+            </svg>
+            <svg
+              viewBox="0 0 24 24"
+              className="gr-float-slow absolute bottom-1 right-4 w-4 h-4 text-turmeric dark:text-turmeric"
+              fill="none"
+            >
+              <path
+                d="M12 3C16 7 18 12 12 20C6 12 8 7 12 3Z"
+                fill="currentColor"
+                opacity="0.85"
+              />
+            </svg>
+            <div className="gr-check-circle w-16 h-16 rounded-full bg-sage-soft text-forest dark:bg-emerald-950/70 dark:text-night-accent flex items-center justify-center shadow-sm">
+              <svg viewBox="0 0 36 36" className="w-9 h-9" fill="none">
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeOpacity="0.25"
+                />
+                <path
+                  d="M10.5 18.5L15.5 23.5L25.5 12.5"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="gr-check-stroke"
+                />
+              </svg>
+            </div>
           </div>
           <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold">
             Harvest Order Confirmed

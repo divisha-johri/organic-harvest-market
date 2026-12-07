@@ -36,6 +36,7 @@ import {
   sanitizeIndianPhoneInput,
 } from '../utils/indiaData';
 import EmptyState from '../components/EmptyState';
+import { AnimatedCurrency, CheckoutStepper } from '../components/Badge';
 
 const INPUT_CLASS =
   'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
@@ -328,6 +329,7 @@ export default function CheckoutPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-14">
         <EmptyState
+          illustration="cart"
           title="No items to check out"
           description="Add fresh organic produce to your basket before checking out."
           actionLabel="Shop Harvest Market"
@@ -526,6 +528,16 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <CheckoutStepper
+        activeStep={
+          shippingAddress.pincode &&
+          INDIA_PINCODE_REGEX.test(shippingAddress.pincode) &&
+          !pincodeError &&
+          !stateMismatch
+            ? 2
+            : 1
+        }
+      />
       <h1 className="font-serif text-3xl font-bold text-forest dark:text-night-text mb-8">
         Farm-to-Door Checkout
       </h1>
@@ -1014,7 +1026,7 @@ export default function CheckoutPage() {
 
             {availableCoupons.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <p className="text-[11px] font-semibold text-bark/65 dark:text-night-muted">
+                <p className="text-[11px] font-semibold text-bark/75 dark:text-night-muted">
                   Available Coupons (tap to apply):
                 </p>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
@@ -1091,14 +1103,18 @@ export default function CheckoutPage() {
             </div>
             <div className="border-t border-bark/10 dark:border-night-border pt-2.5 flex justify-between font-bold text-base text-forest dark:text-night-text">
               <span>Total</span>
-              <span>{formatCurrency(finalTotal)}</span>
+              <AnimatedCurrency
+                value={finalTotal}
+                formatter={formatCurrency}
+                className="gr-price text-lg"
+              />
             </div>
           </div>
 
           <button
             type="submit"
             disabled={submitting || validating}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft font-semibold text-sm disabled:opacity-60 transition"
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-terracotta text-cream hover:bg-terracotta-dark dark:bg-turmeric dark:text-night-bg dark:hover:bg-turmeric-glow font-semibold text-sm shadow-card hover:shadow-card-hover disabled:opacity-60 transition-all duration-200"
           >
             <CheckCircle2 className="w-4 h-4" />
             {validating

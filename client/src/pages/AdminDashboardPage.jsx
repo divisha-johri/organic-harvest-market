@@ -112,48 +112,48 @@ export default function AdminDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
-          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm hover:shadow-card transition-shadow">
+          <p className="text-xs text-bark/75 dark:text-night-muted font-semibold uppercase tracking-wide">
             Gross Revenue
           </p>
-          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1 tabular-nums">
             {formatCurrency(stats.totalRevenue)}
           </p>
-          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
+          <p className="text-[11px] text-bark/75 dark:text-night-muted mt-1">
             Excludes cancelled orders
           </p>
         </div>
-        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
-          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm hover:shadow-card transition-shadow">
+          <p className="text-xs text-bark/75 dark:text-night-muted font-semibold uppercase tracking-wide">
             Total Orders
           </p>
-          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1 tabular-nums">
             {stats.totalOrders}
           </p>
-          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
+          <p className="text-[11px] text-bark/75 dark:text-night-muted mt-1">
             {stats.ordersByStatus?.pending || 0} pending · {stats.ordersByStatus?.delivered || 0} delivered
           </p>
         </div>
-        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm hover:shadow-card transition-shadow">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+            <p className="text-xs text-bark/75 dark:text-night-muted font-semibold uppercase tracking-wide">
               Customers
             </p>
-            <Users className="w-4 h-4 text-forest-light dark:text-night-accent" />
+            <Users className="w-4 h-4 text-forest-light dark:text-night-accent" aria-hidden="true" />
           </div>
-          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1 tabular-nums">
             {stats.totalCustomers}
           </p>
-          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">Registered shoppers</p>
+          <p className="text-[11px] text-bark/75 dark:text-night-muted mt-1">Registered shoppers</p>
         </div>
-        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
-          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm hover:shadow-card transition-shadow">
+          <p className="text-xs text-bark/75 dark:text-night-muted font-semibold uppercase tracking-wide">
             Listed Produce
           </p>
-          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1 tabular-nums">
             {stats.totalProducts}
           </p>
-          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
+          <p className="text-[11px] text-bark/75 dark:text-night-muted mt-1">
             {(stats.lowStockProducts || []).length} low stock (≤ 10)
           </p>
         </div>
@@ -164,42 +164,56 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-forest-light dark:text-night-accent" />
+              <BarChart3 className="w-5 h-5 text-forest-light dark:text-night-accent" aria-hidden="true" />
               <h2 className="font-serif text-lg font-bold text-forest dark:text-night-text">
                 7-Day Revenue
               </h2>
             </div>
-            <span className="text-xs text-bark/60 dark:text-night-muted">UTC daily totals</span>
+            <span className="text-xs text-bark/75 dark:text-night-muted font-medium">UTC daily totals</span>
           </div>
 
           <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 border-b border-bark/10 dark:border-night-border pb-2 min-w-[420px] sm:min-w-0">
-              {(stats.revenueLast7Days || []).map((day) => {
-                const heightPct =
-                  day.amount > 0 ? Math.max(8, Math.round((day.amount / maxDailyRevenue) * 100)) : 4;
-                const shortLabel = day.date.slice(5);
-                return (
-                  <div key={day.date} className="flex flex-col items-center justify-end h-full group">
-                    <span className="text-[10px] font-semibold text-forest dark:text-night-accent mb-1 opacity-85 group-hover:opacity-100">
-                      {formatCurrency(day.amount)}
-                    </span>
-                    <div className="w-full max-w-[42px] flex-1 flex items-end">
-                      <div
-                        style={{ height: `${heightPct}%` }}
-                        title={`${day.date}: ${formatCurrency(day.amount)}`}
-                        className={`w-full rounded-t-lg transition-all ${
-                          day.amount > 0
-                            ? 'bg-forest hover:bg-forest-light dark:bg-sage dark:hover:bg-sage-soft'
-                            : 'bg-linen dark:bg-night-elevated'
-                        }`}
-                      />
+            <div className="relative min-w-[420px] sm:min-w-0">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-6 bottom-8 flex flex-col justify-between"
+              >
+                <span className="border-t border-dashed border-bark/10 dark:border-night-border" />
+                <span className="border-t border-dashed border-bark/10 dark:border-night-border" />
+                <span className="border-t border-dashed border-bark/10 dark:border-night-border" />
+              </div>
+
+              <div className="relative grid grid-cols-7 gap-2 sm:gap-4 items-end h-48 pt-7 border-b border-bark/15 dark:border-night-border pb-2">
+                {(stats.revenueLast7Days || []).map((day, idx) => {
+                  const heightPct =
+                    day.amount > 0 ? Math.max(10, Math.round((day.amount / maxDailyRevenue) * 100)) : 5;
+                  const shortLabel = day.date.slice(5);
+                  return (
+                    <div key={day.date} className="flex flex-col items-center justify-end h-full group">
+                      <span className="text-[10px] font-semibold text-forest dark:text-night-accent mb-1.5 tabular-nums transition-transform duration-200 group-hover:-translate-y-0.5">
+                        {formatCurrency(day.amount)}
+                      </span>
+                      <div className="w-full max-w-[44px] flex-1 flex items-end">
+                        <div
+                          style={{
+                            height: `${heightPct}%`,
+                            animationDelay: `${idx * 45}ms`,
+                          }}
+                          title={`${day.date}: ${formatCurrency(day.amount)}`}
+                          className={`gr-bar-grow w-full rounded-t-xl transition-all duration-200 ${
+                            day.amount > 0
+                              ? 'bg-gradient-to-t from-forest to-leaf hover:from-forest-light hover:to-leaf shadow-sm dark:from-emerald-600 dark:to-sage dark:hover:to-sage-soft'
+                              : 'bg-linen dark:bg-night-elevated'
+                          }`}
+                        />
+                      </div>
+                      <span className="text-[11px] text-bark/75 dark:text-night-muted mt-2 font-medium tabular-nums">
+                        {shortLabel}
+                      </span>
                     </div>
-                    <span className="text-[11px] text-bark/65 dark:text-night-muted mt-2 font-medium">
-                      {shortLabel}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
