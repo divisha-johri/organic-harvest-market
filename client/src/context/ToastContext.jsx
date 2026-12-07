@@ -29,11 +29,15 @@ export function ToastProvider({ children }) {
             className={`pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 shadow-lg border text-sm font-medium transition-all ${
               toast.type === 'error'
                 ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-950/95 dark:border-red-800 dark:text-red-100'
-                : 'bg-forest text-cream border-forest-light dark:bg-night-elevated dark:text-night-text dark:border-night-border'
+                : toast.type === 'warning'
+                  ? 'bg-harvest-light border-amber-300 text-amber-950 dark:bg-amber-950/95 dark:border-amber-700 dark:text-amber-100'
+                  : 'bg-forest text-cream border-forest-light dark:bg-night-elevated dark:text-night-text dark:border-night-border'
             }`}
           >
             {toast.type === 'error' ? (
               <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
+            ) : toast.type === 'warning' ? (
+              <AlertCircle className="w-5 h-5 text-harvest dark:text-amber-300 shrink-0 mt-0.5" />
             ) : (
               <CheckCircle2 className="w-5 h-5 text-sage dark:text-night-accent shrink-0 mt-0.5" />
             )}

@@ -178,7 +178,7 @@ describe('GreenRoots REST API Integration Tests', () => {
       .set('Authorization', `Bearer ${customer2Token}`);
     assert.equal(crossRead.status, 403);
 
-    // Excessive quantity fails with 409
+    // Excessive quantity fails pre-validation with 400 and detailed item breakdown
     const oversell = await request(app)
       .post('/api/orders')
       .set('Authorization', `Bearer ${customerToken}`)
@@ -194,7 +194,10 @@ describe('GreenRoots REST API Integration Tests', () => {
         },
         paymentMethod: 'cod',
       });
-    assert.equal(oversell.status, 409);
+    assert.equal(oversell.status, 400);
+    assert.match(oversell.body.message, /insufficient stock/i);
+    assert.equal(oversell.body.data.unavailableItems[0].reason, 'insufficient_stock');
+    assert.equal(oversell.body.data.unavailableItems[0].requested, 99);
 
     // Admin cancels order -> stock restored
     const cancelRes = await request(app)
@@ -427,7 +430,9 @@ describe('GreenRoots REST API Integration Tests', () => {
         },
         paymentMethod: 'card',
       });
-    assert.equal(orderZero.status, 409);
+    assert.equal(orderZero.status, 400);
+    assert.match(orderZero.body.message, /Out of Stock Radishes/);
+    assert.equal(orderZero.body.data.unavailableItems[0].available, 0);
 
     await request(app)
       .delete(`/api/products/${zeroId}`)
@@ -482,6 +487,87 @@ describe('GreenRoots REST API Integration Tests', () => {
 
     await request(app)
       .delete(`/api/products/${prodId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+  });
+
+  it('Checkout reports detailed 400 reasons (not found, inactive, insufficient stock) and POST /api/products/validate syncs stale carts', async () => {
+    const inactiveRes = await request(app)
+      .post('/api/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Inactive Seasonal Apricots',
+        description: 'Currently off-season orchard apricots.',
+        category: 'Fruits',
+        price: 120,
+        unit: 'kg',
+        stock: 8,
+        farm: seededFarmId,
+        isActive: false,
+      });
+    assert.equal(inactiveRes.status, 201);
+    const inactiveId = inactiveRes.body.data.product._id;
+
+    // 1. POST /api/products/validate handles missing, inactive, and active IDs/slugs
+    const missingId = '507f1f77bcf86cd799439011';
+    const validateRes = await request(app)
+      .post('/api/products/validate')
+      .send({ productIds: [seededProductId, inactiveId, missingId] });
+    assert.equal(validateRes.status, 200);
+    assert.equal(validateRes.body.data.products.length, 2);
+
+    // 2. POST /api/orders returns a clear 400 listing every failed item and why
+    const badOrder = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [
+          { productId: missingId, name: 'Old Seed Apples', quantity: 2 },
+          { productId: inactiveId, quantity: 1 },
+          { productId: seededProductId, quantity: 100 },
+        ],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'card',
+      });
+    assert.equal(badOrder.status, 400);
+    const unavailable = badOrder.body.data.unavailableItems;
+    assert.equal(unavailable.length, 3);
+    assert.deepEqual(
+      unavailable.map((u) => u.reason),
+      ['not_found', 'inactive', 'insufficient_stock']
+    );
+    assert.match(badOrder.body.message, /Old Seed Apples/);
+    assert.match(badOrder.body.message, /Inactive Seasonal Apricots/);
+    assert.match(badOrder.body.message, /requested 100, available/);
+
+    // 3. Slug-based lookup succeeds
+    const prodDetail = await request(app).get(`/api/products/${seededProductId}`);
+    const prodSlug = prodDetail.body.data.product.slug;
+    const slugOrder = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [{ slug: prodSlug, quantity: 1 }],
+        shippingAddress: {
+          fullName: 'Alice Customer',
+          street: '100 Orchard Lane',
+          city: 'Portland',
+          state: 'OR',
+          postalCode: '97205',
+          phone: '555-1234',
+        },
+        paymentMethod: 'cod',
+      });
+    assert.equal(slugOrder.status, 201);
+
+    await request(app)
+      .delete(`/api/products/${inactiveId}`)
       .set('Authorization', `Bearer ${adminToken}`);
   });
 });

@@ -115,4 +115,9 @@ export async function cancelOrder(orderId) {
   return data.data.order;
 }
 
+export async function validateCartProducts(productIds) {
+  const { data } = await api.post('/products/validate', { productIds });
+  return data.data.products || [];
+}
+
 export default api;

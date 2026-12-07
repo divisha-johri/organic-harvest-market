@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const AppError = require('../utils/appError');
@@ -36,47 +37,130 @@ function roundCurrency(value) {
 const createOrder = asyncHandler(async (req, res, next) => {
   const { items, shippingAddress, paymentMethod, notes } = req.body;
 
-  // Consolidate duplicate product IDs in the cart payload
-  const quantityById = new Map();
+  // Consolidate duplicate product identifiers (supports _id, id, productId, or slug)
+  const requestedByKey = new Map();
   for (const item of items) {
-    const current = quantityById.get(item.productId) || 0;
-    quantityById.set(item.productId, current + item.quantity);
+    const key = String(item.productId || item._id || item.id || item.slug || '').trim();
+    const existing = requestedByKey.get(key);
+    if (existing) {
+      existing.quantity += item.quantity;
+      if (!existing.name && item.name) existing.name = item.name;
+    } else {
+      requestedByKey.set(key, {
+        key,
+        name: item.name || null,
+        quantity: item.quantity,
+      });
+    }
   }
 
-  const productIds = Array.from(quantityById.keys());
-  const products = await Product.find({ _id: { $in: productIds }, isActive: true })
-    .populate('farm', 'name')
-    .lean();
-
-  if (products.length !== productIds.length) {
-    return next(new AppError('One or more selected products are unavailable.', 400));
+  const objectIds = [];
+  const slugs = [];
+  for (const key of requestedByKey.keys()) {
+    if (mongoose.Types.ObjectId.isValid(key)) {
+      objectIds.push(key);
+    } else {
+      slugs.push(key.toLowerCase());
+    }
   }
 
-  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+  const orFilters = [];
+  if (objectIds.length > 0) orFilters.push({ _id: { $in: objectIds } });
+  if (slugs.length > 0) orFilters.push({ slug: { $in: slugs } });
+
+  // Query without isActive filter so we can report whether each failure is missing, inactive, or low stock
+  const products =
+    orFilters.length > 0
+      ? await Product.find({ $or: orFilters }).populate('farm', 'name').lean()
+      : [];
+
+  const productByKey = new Map();
+  for (const product of products) {
+    productByKey.set(product._id.toString(), product);
+    if (product.slug) {
+      productByKey.set(product.slug.toLowerCase(), product);
+    }
+  }
+
+  const unavailableItems = [];
+  const resolvedItems = [];
+
+  for (const entry of requestedByKey.values()) {
+    const lookupKey = mongoose.Types.ObjectId.isValid(entry.key)
+      ? entry.key
+      : entry.key.toLowerCase();
+    const product = productByKey.get(lookupKey);
+
+    if (!product) {
+      const label = entry.name ? `"${entry.name}" (${entry.key})` : entry.key;
+      unavailableItems.push({
+        productId: entry.key,
+        name: entry.name,
+        reason: 'not_found',
+        message: `${label}: product not found`,
+      });
+      continue;
+    }
+
+    if (product.isActive === false) {
+      unavailableItems.push({
+        productId: product._id.toString(),
+        name: product.name,
+        reason: 'inactive',
+        message: `"${product.name}" (${product._id}): product is currently inactive`,
+      });
+      continue;
+    }
+
+    if (product.stock < entry.quantity) {
+      unavailableItems.push({
+        productId: product._id.toString(),
+        name: product.name,
+        reason: 'insufficient_stock',
+        requested: entry.quantity,
+        available: product.stock,
+        message: `"${product.name}": insufficient stock (requested ${entry.quantity}, available ${product.stock})`,
+      });
+      continue;
+    }
+
+    resolvedItems.push({ product, quantity: entry.quantity });
+  }
+
+  if (unavailableItems.length > 0) {
+    const summary = unavailableItems.map((u) => u.message).join('; ');
+    return next(
+      new AppError(`Unable to place order: ${summary}.`, 400, {
+        unavailableItems,
+      })
+    );
+  }
+
   const decremented = [];
 
   try {
     const orderItems = [];
     let itemsPrice = 0;
 
-    for (const [productId, quantity] of quantityById.entries()) {
-      const product = productMap.get(productId);
-
-      // Atomic stock decrement guarded by stock >= quantity
+    for (const { product, quantity } of resolvedItems) {
+      // Atomic stock decrement guarded by stock >= quantity against concurrent requests
       const updated = await Product.findOneAndUpdate(
-        { _id: productId, isActive: true, stock: { $gte: quantity } },
+        { _id: product._id, isActive: true, stock: { $gte: quantity } },
         { $inc: { stock: -quantity } },
         { new: true }
       );
 
       if (!updated) {
-        throw new AppError(
-          `Insufficient stock for "${product.name}". Only ${product.stock} ${product.unit}(s) remaining.`,
-          409
-        );
+        const latest = await Product.findById(product._id).select('stock isActive').lean();
+        const available = latest?.stock ?? 0;
+        const message =
+          latest && latest.isActive === false
+            ? `"${product.name}" (${product._id}): product is currently inactive.`
+            : `"${product.name}": insufficient stock (requested ${quantity}, available ${available}).`;
+        throw new AppError(message, 409);
       }
 
-      decremented.push({ productId, quantity });
+      decremented.push({ productId: product._id, quantity });
 
       itemsPrice += product.price * quantity;
       orderItems.push({

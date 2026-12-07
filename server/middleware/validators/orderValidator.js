@@ -3,14 +3,24 @@ const { ORDER_STATUSES, PAYMENT_METHODS } = require('../../models/Order');
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 
+const itemIdentifierSchema = z.string().trim().min(1, 'Product identifier is required').max(150);
+
 const createOrderSchema = {
   body: z.object({
     items: z
       .array(
-        z.object({
-          productId: z.string().regex(objectIdRegex, 'Invalid product ID'),
-          quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1').max(100),
-        })
+        z
+          .object({
+            productId: itemIdentifierSchema.optional(),
+            _id: itemIdentifierSchema.optional(),
+            id: itemIdentifierSchema.optional(),
+            slug: itemIdentifierSchema.optional(),
+            name: z.string().trim().max(150).optional(),
+            quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1').max(100),
+          })
+          .refine((item) => Boolean(item.productId || item._id || item.id || item.slug), {
+            message: 'Product identifier (productId, _id, id, or slug) is required',
+          })
       )
       .min(1, 'Order must contain at least one item'),
     shippingAddress: z.object({

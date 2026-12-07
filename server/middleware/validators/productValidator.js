@@ -58,9 +58,19 @@ const productQuerySchema = {
   }),
 };
 
+const validateProductsSchema = {
+  body: z.object({
+    productIds: z
+      .array(z.string().trim().min(1).max(150))
+      .min(1, 'At least one product ID is required')
+      .max(100, 'Cannot validate more than 100 products at once'),
+  }),
+};
+
 module.exports = {
   createProductSchema,
   updateProductSchema,
   productIdParamSchema,
   productQuerySchema,
+  validateProductsSchema,
 };

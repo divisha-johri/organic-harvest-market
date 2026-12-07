@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Farm = require('../models/Farm');
 const AppError = require('../utils/appError');
@@ -235,9 +236,45 @@ const deleteProduct = asyncHandler(async (req, res, next) => {
   return sendResponse(res, 200, true, 'Product deleted successfully', null);
 });
 
+/**
+ * @desc    Validate cart product IDs/slugs against live inventory (uncached)
+ * @route   POST /api/products/validate
+ * @access  Public
+ */
+const validateProducts = asyncHandler(async (req, res) => {
+  const { productIds } = req.body;
+  const objectIds = [];
+  const slugs = [];
+
+  for (const rawId of productIds) {
+    const trimmed = String(rawId || '').trim();
+    if (!trimmed) continue;
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+      objectIds.push(trimmed);
+    } else {
+      slugs.push(trimmed.toLowerCase());
+    }
+  }
+
+  const orFilters = [];
+  if (objectIds.length > 0) orFilters.push({ _id: { $in: objectIds } });
+  if (slugs.length > 0) orFilters.push({ slug: { $in: slugs } });
+
+  const products =
+    orFilters.length > 0
+      ? await Product.find({ $or: orFilters })
+          .select('_id slug name price unit imageUrl stock isActive farm')
+          .populate('farm', 'name')
+          .lean()
+      : [];
+
+  return sendResponse(res, 200, true, 'Products validated successfully', { products });
+});
+
 module.exports = {
   getProducts,
   getProductById,
+  validateProducts,
   createProduct,
   updateProduct,
   deleteProduct,
