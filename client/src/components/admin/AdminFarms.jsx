@@ -17,6 +17,9 @@ const EMPTY_FARM = {
   establishedYear: '2015',
 };
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
+
 /**
  * Admin partner farm manager supporting create, edit, and confirmed delete.
  */
@@ -107,7 +110,7 @@ export default function AdminFarms({ farms, onChanged }) {
       </div>
 
       {farms.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-bark/10 p-8 text-center text-sm text-bark/65">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-8 text-center text-sm text-bark/65 dark:text-night-muted">
           No partner farms registered yet.
         </div>
       ) : (
@@ -115,19 +118,21 @@ export default function AdminFarms({ farms, onChanged }) {
           {farms.map((farm) => (
             <div
               key={farm._id}
-              className="rounded-2xl bg-white border border-bark/10 p-5 flex items-start justify-between gap-4 shadow-sm"
+              className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 flex items-start justify-between gap-4 shadow-sm"
             >
               <div className="space-y-2 min-w-0">
                 <div>
-                  <h3 className="font-serif text-lg font-bold text-forest">{farm.name}</h3>
-                  <p className="text-xs text-bark/65 flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-forest-light shrink-0" />
+                  <h3 className="font-serif text-lg font-bold text-forest dark:text-night-text">
+                    {farm.name}
+                  </h3>
+                  <p className="text-xs text-bark/65 dark:text-night-muted flex items-center gap-1 mt-0.5">
+                    <MapPin className="w-3.5 h-3.5 text-forest-light dark:text-night-accent shrink-0" />
                     <span>
                       {farm.farmerName} · {farm.location} (Est. {farm.establishedYear})
                     </span>
                   </p>
                 </div>
-                <p className="text-xs text-bark/75 line-clamp-2">{farm.bio}</p>
+                <p className="text-xs text-bark/75 dark:text-night-muted line-clamp-2">{farm.bio}</p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {(farm.certifications || []).map((cert) => (
                     <Badge key={cert} variant="success">
@@ -141,7 +146,7 @@ export default function AdminFarms({ farms, onChanged }) {
                 <button
                   type="button"
                   onClick={() => openEdit(farm)}
-                  className="p-2 rounded-lg hover:bg-linen text-forest"
+                  className="p-2 rounded-lg hover:bg-linen text-forest dark:hover:bg-night-elevated dark:text-night-accent"
                   title="Edit farm"
                   aria-label={`Edit ${farm.name}`}
                 >
@@ -150,7 +155,7 @@ export default function AdminFarms({ farms, onChanged }) {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(farm)}
-                  className="p-2 rounded-lg hover:bg-red-50 text-red-600"
+                  className="p-2 rounded-lg hover:bg-red-50 text-red-600 dark:hover:bg-red-950/40 dark:text-red-300"
                   title="Delete farm"
                   aria-label={`Delete ${farm.name}`}
                 >
@@ -174,7 +179,7 @@ export default function AdminFarms({ farms, onChanged }) {
             placeholder="Farm Name"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+            className={INPUT_CLASS}
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -182,14 +187,14 @@ export default function AdminFarms({ farms, onChanged }) {
               placeholder="Farmer Name"
               value={form.farmerName}
               onChange={(e) => setForm((f) => ({ ...f, farmerName: e.target.value }))}
-              className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+              className={INPUT_CLASS}
             />
             <input
               required
               placeholder="Location (City, State)"
               value={form.location}
               onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-              className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -197,7 +202,7 @@ export default function AdminFarms({ farms, onChanged }) {
               placeholder="Region"
               value={form.region}
               onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
-              className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+              className={INPUT_CLASS}
             />
             <input
               type="number"
@@ -206,7 +211,7 @@ export default function AdminFarms({ farms, onChanged }) {
               placeholder="Established Year"
               value={form.establishedYear}
               onChange={(e) => setForm((f) => ({ ...f, establishedYear: e.target.value }))}
-              className="px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+              className={INPUT_CLASS}
             />
           </div>
           <textarea
@@ -215,19 +220,19 @@ export default function AdminFarms({ farms, onChanged }) {
             placeholder="Farm story & practices (min 10 chars)"
             value={form.bio}
             onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
-            className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+            className={INPUT_CLASS}
           />
           <input
             placeholder="Certifications (comma separated)"
             value={form.certifications}
             onChange={(e) => setForm((f) => ({ ...f, certifications: e.target.value }))}
-            className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+            className={INPUT_CLASS}
           />
           <input
             placeholder="Image URL (optional)"
             value={form.imageUrl}
             onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
-            className="w-full px-3.5 py-2 rounded-xl border border-bark/15 text-sm"
+            className={INPUT_CLASS}
           />
           <Button type="submit" disabled={saving} className="w-full">
             {saving ? 'Saving...' : editingId ? 'Save Farm Changes' : 'Create Farm'}
@@ -242,9 +247,11 @@ export default function AdminFarms({ farms, onChanged }) {
         title="Delete Partner Farm"
         maxWidthClass="max-w-md"
       >
-        <p className="text-sm text-bark/80 mb-6">
-          Are you sure you want to remove <strong>{deleteTarget?.name}</strong>? Farms with linked
-          produce items cannot be deleted until those products are reassigned or removed.
+        <p className="text-sm text-bark/80 dark:text-night-muted mb-6">
+          Are you sure you want to remove{' '}
+          <strong className="text-forest dark:text-night-text">{deleteTarget?.name}</strong>? Farms
+          with linked produce items cannot be deleted until those products are reassigned or
+          removed.
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="secondary" size="sm" onClick={() => setDeleteTarget(null)}>

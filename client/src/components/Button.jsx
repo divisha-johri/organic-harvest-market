@@ -1,9 +1,12 @@
 const VARIANT_CLASSES = {
-  primary: 'bg-forest text-cream hover:bg-forest-light shadow-sm',
-  secondary: 'border border-forest/25 bg-white text-forest hover:bg-linen',
-  danger: 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
+  primary:
+    'bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft shadow-sm',
+  secondary:
+    'border border-forest/25 bg-white text-forest hover:bg-linen dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:hover:bg-night-border',
+  danger:
+    'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-900/50',
   dangerSolid: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
-  ghost: 'text-forest hover:bg-linen',
+  ghost: 'text-forest hover:bg-linen dark:text-night-text dark:hover:bg-night-elevated',
 };
 
 const SIZE_CLASSES = {

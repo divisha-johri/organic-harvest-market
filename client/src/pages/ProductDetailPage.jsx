@@ -202,13 +202,13 @@ export default function ProductDetailPage() {
       <div>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-forest-light mb-6"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft mb-6"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Harvest Market
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
-          <div className="rounded-3xl overflow-hidden bg-linen border border-bark/10 aspect-[4/3]">
+          <div className="rounded-3xl overflow-hidden bg-linen dark:bg-night-elevated border border-bark/10 dark:border-night-border aspect-[4/3]">
             <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
           </div>
 
@@ -222,35 +222,36 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest">{product.name}</h1>
+              <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest dark:text-night-text">
+                {product.name}
+              </h1>
 
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-bark/70">
-                <Rating
-                  value={product.rating}
-                  count={product.numReviews}
-                  showValue
-                />
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-bark/70 dark:text-night-muted">
+                <Rating value={product.rating} count={product.numReviews} showValue />
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-4 h-4 text-forest-light" />
+                  <Calendar className="w-4 h-4 text-forest-light dark:text-night-accent" />
                   Harvested {formatDate(product.harvestDate)}
                 </span>
               </div>
             </div>
 
-            <div className="text-3xl font-bold text-forest">
+            <div className="text-3xl font-bold text-forest dark:text-night-text">
               {formatCurrency(product.price)}
-              <span className="text-base font-normal text-bark/60"> / {product.unit}</span>
+              <span className="text-base font-normal text-bark/60 dark:text-night-muted">
+                {' '}
+                / {product.unit}
+              </span>
             </div>
 
-            <p className="text-bark/80 leading-relaxed">{product.description}</p>
+            <p className="text-bark/80 dark:text-night-muted leading-relaxed">{product.description}</p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <div className="inline-flex items-center rounded-full border border-bark/20 bg-white px-2 py-1">
+              <div className="inline-flex items-center rounded-full border border-bark/20 dark:border-night-border bg-white dark:bg-night-surface px-2 py-1">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={outOfStock || quantity <= 1}
-                  className="p-2 rounded-full hover:bg-linen disabled:opacity-40"
+                  className="p-2 rounded-full hover:bg-linen dark:hover:bg-night-elevated disabled:opacity-40"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="w-4 h-4" />
@@ -260,7 +261,7 @@ export default function ProductDetailPage() {
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                   disabled={outOfStock || quantity >= product.stock}
-                  className="p-2 rounded-full hover:bg-linen disabled:opacity-40"
+                  className="p-2 rounded-full hover:bg-linen dark:hover:bg-night-elevated disabled:opacity-40"
                   aria-label="Increase quantity"
                 >
                   <Plus className="w-4 h-4" />
@@ -273,8 +274,8 @@ export default function ProductDetailPage() {
                 onClick={handleAddToBasket}
                 className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-semibold text-sm transition ${
                   outOfStock
-                    ? 'bg-bark/10 text-bark/40 cursor-not-allowed'
-                    : 'bg-forest text-cream hover:bg-forest-light shadow-sm'
+                    ? 'bg-bark/10 text-bark/40 dark:bg-night-elevated dark:text-night-muted/50 cursor-not-allowed'
+                    : 'bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft shadow-sm'
                 }`}
               >
                 <ShoppingBasket className="w-4 h-4" />
@@ -282,7 +283,7 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            <p className="text-xs text-bark/65">
+            <p className="text-xs text-bark/65 dark:text-night-muted">
               {outOfStock
                 ? 'Check back next harvest cycle.'
                 : `${product.stock} ${product.unit}(s) freshly available`}
@@ -290,24 +291,28 @@ export default function ProductDetailPage() {
 
             {/* Farm Origin Box */}
             {product.farm && (
-              <div className="rounded-2xl bg-linen/90 border border-bark/10 p-5 space-y-2">
+              <div className="rounded-2xl bg-linen/90 dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-forest-light">
+                  <span className="text-xs uppercase tracking-wider font-semibold text-forest-light dark:text-night-accent">
                     Grown By
                   </span>
                   <Link
                     to={`/shop?farm=${product.farm._id}`}
-                    className="text-xs font-semibold text-forest hover:underline"
+                    className="text-xs font-semibold text-forest dark:text-night-accent hover:underline"
                   >
                     More from this farm →
                   </Link>
                 </div>
-                <h3 className="font-serif text-lg font-bold text-forest">{product.farm.name}</h3>
-                <p className="text-xs text-bark/70 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-forest-light" />
+                <h3 className="font-serif text-lg font-bold text-forest dark:text-night-text">
+                  {product.farm.name}
+                </h3>
+                <p className="text-xs text-bark/70 dark:text-night-muted flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-forest-light dark:text-night-accent" />
                   {product.farm.location} · Farmer: {product.farm.farmerName}
                 </p>
-                {product.farm.bio && <p className="text-sm text-bark/75 pt-1">{product.farm.bio}</p>}
+                {product.farm.bio && (
+                  <p className="text-sm text-bark/75 dark:text-night-muted pt-1">{product.farm.bio}</p>
+                )}
               </div>
             )}
           </div>
@@ -315,24 +320,24 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Customer Reviews Section */}
-      <section className="border-t border-bark/10 pt-10 space-y-8">
+      <section className="border-t border-bark/10 dark:border-night-border pt-10 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-widest text-forest-light font-semibold mb-1">
+            <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold mb-1">
               Verified Harvest Feedback
             </p>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-forest">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-forest dark:text-night-text">
               Customer Reviews
             </h2>
           </div>
 
-          <div className="rounded-2xl bg-white border border-bark/10 px-5 py-3.5 flex items-center gap-4 shadow-sm">
-            <div className="font-serif text-3xl font-bold text-forest">
+          <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border px-5 py-3.5 flex items-center gap-4 shadow-sm">
+            <div className="font-serif text-3xl font-bold text-forest dark:text-night-text">
               {Number(product.rating || 0).toFixed(1)}
             </div>
             <div>
               <Rating value={product.rating} size="md" />
-              <p className="text-xs text-bark/65 mt-0.5">
+              <p className="text-xs text-bark/65 dark:text-night-muted mt-0.5">
                 Based on {product.numReviews || 0}{' '}
                 {product.numReviews === 1 ? 'review' : 'reviews'}
               </p>
@@ -342,30 +347,32 @@ export default function ProductDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Review Form / Auth Callout */}
-          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm">
+          <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm">
             {!isAuthenticated ? (
               <div className="space-y-3 text-center py-2">
-                <MessageSquare className="w-8 h-8 text-forest-light mx-auto" />
-                <h3 className="font-serif text-lg font-bold text-forest">Tried this harvest?</h3>
-                <p className="text-sm text-bark/70">
+                <MessageSquare className="w-8 h-8 text-forest-light dark:text-night-accent mx-auto" />
+                <h3 className="font-serif text-lg font-bold text-forest dark:text-night-text">
+                  Tried this harvest?
+                </h3>
+                <p className="text-sm text-bark/70 dark:text-night-muted">
                   Share your tasting notes with fellow GreenRoots shoppers.
                 </p>
                 <Link
                   to="/login"
                   state={{ from: location }}
-                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-forest text-cream text-sm font-semibold hover:bg-forest-light transition"
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft text-sm font-semibold transition"
                 >
                   Log in to review
                 </Link>
               </div>
             ) : showCreateForm ? (
               <form onSubmit={handleReviewSubmit} className="space-y-4">
-                <h3 className="font-serif text-lg font-bold text-forest">
+                <h3 className="font-serif text-lg font-bold text-forest dark:text-night-text">
                   {editingReviewId ? 'Edit Your Review' : 'Write a Review'}
                 </h3>
 
                 <div>
-                  <label className="block text-xs font-semibold text-bark/75 mb-1.5">
+                  <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1.5">
                     Your Rating
                   </label>
                   <Rating
@@ -378,8 +385,12 @@ export default function ProductDetailPage() {
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-bark/75">Comment</label>
-                    <span className="text-[11px] text-bark/50">{commentInput.length}/500</span>
+                    <label className="text-xs font-semibold text-bark/75 dark:text-night-muted">
+                      Comment
+                    </label>
+                    <span className="text-[11px] text-bark/50 dark:text-night-muted">
+                      {commentInput.length}/500
+                    </span>
                   </div>
                   <textarea
                     required
@@ -389,7 +400,7 @@ export default function ProductDetailPage() {
                     value={commentInput}
                     onChange={(e) => setCommentInput(e.target.value)}
                     placeholder="How fresh was the produce? How did you prepare it?"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40"
                   />
                 </div>
 
@@ -397,7 +408,7 @@ export default function ProductDetailPage() {
                   <button
                     type="submit"
                     disabled={submittingReview}
-                    className="flex-1 py-2.5 rounded-full bg-forest text-cream text-sm font-semibold hover:bg-forest-light disabled:opacity-60 transition"
+                    className="flex-1 py-2.5 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft text-sm font-semibold disabled:opacity-60 transition"
                   >
                     {submittingReview
                       ? 'Saving...'
@@ -409,7 +420,7 @@ export default function ProductDetailPage() {
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="px-4 py-2.5 rounded-full border border-bark/20 text-xs font-semibold text-bark/75 hover:bg-linen"
+                      className="px-4 py-2.5 rounded-full border border-bark/20 dark:border-night-border text-xs font-semibold text-bark/75 dark:text-night-text hover:bg-linen dark:hover:bg-night-elevated"
                     >
                       Cancel
                     </button>
@@ -417,8 +428,8 @@ export default function ProductDetailPage() {
                 </div>
               </form>
             ) : (
-              <div className="space-y-2 text-sm text-bark/75">
-                <h3 className="font-serif text-lg font-bold text-forest">
+              <div className="space-y-2 text-sm text-bark/75 dark:text-night-muted">
+                <h3 className="font-serif text-lg font-bold text-forest dark:text-night-text">
                   Thanks for your review!
                 </h3>
                 <p>
@@ -434,7 +445,7 @@ export default function ProductDetailPage() {
             {reviewsLoading ? (
               <LoadingSpinner label="Loading customer reviews..." />
             ) : reviews.length === 0 ? (
-              <div className="rounded-2xl bg-white/70 border border-bark/10 p-8 text-center text-sm text-bark/65">
+              <div className="rounded-2xl bg-white/70 dark:bg-night-surface border border-bark/10 dark:border-night-border p-8 text-center text-sm text-bark/65 dark:text-night-muted">
                 No reviews yet for this harvest. Be the first to share your thoughts!
               </div>
             ) : (
@@ -446,16 +457,16 @@ export default function ProductDetailPage() {
                   return (
                     <div
                       key={review._id}
-                      className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm space-y-2.5"
+                      className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="font-semibold text-sm text-forest">
+                          <p className="font-semibold text-sm text-forest dark:text-night-text">
                             {review.user?.name || 'GreenRoots Customer'}
                           </p>
                           <div className="flex items-center gap-2.5 mt-0.5">
                             <Rating value={review.rating} size="sm" />
-                            <span className="text-xs text-bark/55">
+                            <span className="text-xs text-bark/55 dark:text-night-muted">
                               {formatDate(review.createdAt)}
                             </span>
                           </div>
@@ -466,14 +477,14 @@ export default function ProductDetailPage() {
                             <button
                               type="button"
                               onClick={() => handleStartEdit(review)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-forest hover:bg-linen transition"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-forest dark:text-night-accent hover:bg-linen dark:hover:bg-night-elevated transition"
                             >
                               <Edit3 className="w-3.5 h-3.5" /> Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteReview(review._id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
                             >
                               <Trash2 className="w-3.5 h-3.5" /> Delete
                             </button>
@@ -481,7 +492,9 @@ export default function ProductDetailPage() {
                         )}
                       </div>
 
-                      <p className="text-sm text-bark/80 leading-relaxed">{review.comment}</p>
+                      <p className="text-sm text-bark/80 dark:text-night-muted leading-relaxed">
+                        {review.comment}
+                      </p>
                     </div>
                   );
                 })}
@@ -492,18 +505,18 @@ export default function ProductDetailPage() {
                       type="button"
                       disabled={reviewPage <= 1}
                       onClick={() => setReviewPage((p) => p - 1)}
-                      className="px-4 py-1.5 rounded-full border border-bark/15 text-xs font-medium disabled:opacity-40 hover:bg-linen"
+                      className="px-4 py-1.5 rounded-full border border-bark/15 dark:border-night-border text-xs font-medium text-forest dark:text-night-text disabled:opacity-40 hover:bg-linen dark:hover:bg-night-elevated"
                     >
                       Previous
                     </button>
-                    <span className="text-xs text-bark/70 px-2">
+                    <span className="text-xs text-bark/70 dark:text-night-muted px-2">
                       Page {reviewPagination.page} of {reviewPagination.totalPages}
                     </span>
                     <button
                       type="button"
                       disabled={reviewPage >= reviewPagination.totalPages}
                       onClick={() => setReviewPage((p) => p + 1)}
-                      className="px-4 py-1.5 rounded-full border border-bark/15 text-xs font-medium disabled:opacity-40 hover:bg-linen"
+                      className="px-4 py-1.5 rounded-full border border-bark/15 dark:border-night-border text-xs font-medium text-forest dark:text-night-text disabled:opacity-40 hover:bg-linen dark:hover:bg-night-elevated"
                     >
                       Next
                     </button>

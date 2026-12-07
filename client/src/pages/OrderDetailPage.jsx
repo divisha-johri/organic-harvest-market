@@ -96,18 +96,13 @@ export default function OrderDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           to="/orders"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-forest-light"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft"
         >
           <ArrowLeft className="w-4 h-4" /> Back to My Orders
         </Link>
 
         {canCancel && (
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={cancelling}
-            onClick={handleCancelOrder}
-          >
+          <Button variant="danger" size="sm" disabled={cancelling} onClick={handleCancelOrder}>
             <XCircle className="w-4 h-4" />
             {cancelling ? 'Cancelling...' : 'Cancel Order'}
           </Button>
@@ -115,16 +110,16 @@ export default function OrderDetailPage() {
       </div>
 
       {/* Header & Timeline */}
-      <div className="rounded-3xl bg-white border border-bark/10 p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-bark/10 pb-5">
+      <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-bark/10 dark:border-night-border pb-5">
           <div>
             <div className="flex items-center gap-2.5">
-              <Package className="w-6 h-6 text-forest" />
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest">
+              <Package className="w-6 h-6 text-forest dark:text-night-accent" />
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-forest dark:text-night-text">
                 Order {order.orderNumber}
               </h1>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-bark/65 mt-2">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-bark/65 dark:text-night-muted mt-2">
               <span className="inline-flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" /> Placed on {formatDate(order.createdAt)}
               </span>
@@ -142,11 +137,11 @@ export default function OrderDetailPage() {
 
         {/* Status Timeline */}
         {isCancelled ? (
-          <div className="rounded-2xl bg-red-50 border border-red-200 p-4 flex items-center gap-3 text-sm text-red-800">
-            <XCircle className="w-5 h-5 text-red-600 shrink-0" />
+          <div className="rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 p-4 flex items-center gap-3 text-sm text-red-800 dark:text-red-200">
+            <XCircle className="w-5 h-5 text-red-600 dark:text-red-300 shrink-0" />
             <div>
               <p className="font-semibold">This order was cancelled.</p>
-              <p className="text-xs text-red-700/80">
+              <p className="text-xs text-red-700/80 dark:text-red-300/80">
                 Any reserved farm inventory has been returned to stock.
               </p>
             </div>
@@ -162,15 +157,17 @@ export default function OrderDetailPage() {
                     <div
                       className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold border-2 transition z-10 ${
                         completed
-                          ? 'bg-forest border-forest text-cream'
-                          : 'bg-white border-bark/20 text-bark/40'
-                      } ${isCurrent ? 'ring-4 ring-sage-soft' : ''}`}
+                          ? 'bg-forest border-forest text-cream dark:bg-sage dark:border-sage dark:text-forest-dark'
+                          : 'bg-white border-bark/20 text-bark/40 dark:bg-night-elevated dark:border-night-border dark:text-night-muted/50'
+                      } ${isCurrent ? 'ring-4 ring-sage-soft dark:ring-emerald-900/60' : ''}`}
                     >
                       {completed ? <Check className="w-4 h-4" /> : idx + 1}
                     </div>
                     <span
                       className={`text-xs mt-2 font-semibold ${
-                        completed ? 'text-forest' : 'text-bark/45'
+                        completed
+                          ? 'text-forest dark:text-night-accent'
+                          : 'text-bark/45 dark:text-night-muted/50'
                       }`}
                     >
                       {step.label}
@@ -185,17 +182,20 @@ export default function OrderDetailPage() {
 
       {/* Items & Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
-          <h2 className="font-serif text-xl font-bold text-forest">
+        <div className="lg:col-span-2 rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-4">
+          <h2 className="font-serif text-xl font-bold text-forest dark:text-night-text">
             Produce Items ({order.items.length})
           </h2>
 
-          <div className="divide-y divide-bark/10">
+          <div className="divide-y divide-bark/10 dark:divide-night-border">
             {order.items.map((item, idx) => (
-              <div key={`${item.product}-${idx}`} className="py-4 first:pt-0 last:pb-0 flex items-center gap-4">
+              <div
+                key={`${item.product}-${idx}`}
+                className="py-4 first:pt-0 last:pb-0 flex items-center gap-4"
+              >
                 <Link
                   to={`/products/${item.product}`}
-                  className="w-20 h-16 rounded-xl overflow-hidden bg-linen shrink-0 block"
+                  className="w-20 h-16 rounded-xl overflow-hidden bg-linen dark:bg-night-elevated shrink-0 block"
                 >
                   {item.imageUrl && (
                     <img
@@ -209,17 +209,17 @@ export default function OrderDetailPage() {
                 <div className="flex-1 min-w-0">
                   <Link
                     to={`/products/${item.product}`}
-                    className="font-serif text-base font-semibold text-forest hover:underline block truncate"
+                    className="font-serif text-base font-semibold text-forest dark:text-night-text hover:underline block truncate"
                   >
                     {item.name}
                   </Link>
-                  <p className="text-xs text-bark/65">
+                  <p className="text-xs text-bark/65 dark:text-night-muted">
                     {item.farmName ? `${item.farmName} · ` : ''}
                     {item.quantity} × {formatCurrency(item.price)} / {item.unit}
                   </p>
                 </div>
 
-                <div className="font-bold text-sm text-forest shrink-0">
+                <div className="font-bold text-sm text-forest dark:text-night-text shrink-0">
                   {formatCurrency(item.price * item.quantity)}
                 </div>
               </div>
@@ -229,35 +229,39 @@ export default function OrderDetailPage() {
 
         {/* Price Breakdown & Shipping Details */}
         <div className="space-y-6">
-          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-3 text-sm">
-            <h2 className="font-serif text-lg font-bold text-forest">Price Breakdown</h2>
-            <div className="flex justify-between text-bark/75">
+          <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-3 text-sm">
+            <h2 className="font-serif text-lg font-bold text-forest dark:text-night-text">
+              Price Breakdown
+            </h2>
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Items Subtotal</span>
               <span>{formatCurrency(order.itemsPrice)}</span>
             </div>
-            <div className="flex justify-between text-bark/75">
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Farm Delivery</span>
               <span>
                 {order.shippingPrice === 0 ? 'Free' : formatCurrency(order.shippingPrice)}
               </span>
             </div>
-            <div className="flex justify-between text-bark/75">
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Estimated Tax</span>
               <span>{formatCurrency(order.taxPrice)}</span>
             </div>
-            <div className="border-t border-bark/10 pt-2.5 flex justify-between font-bold text-base text-forest">
+            <div className="border-t border-bark/10 dark:border-night-border pt-2.5 flex justify-between font-bold text-base text-forest dark:text-night-text">
               <span>Total Paid</span>
               <span>{formatCurrency(order.totalPrice)}</span>
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4 text-sm">
+          <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-4 text-sm">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light mb-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent mb-1">
                 <MapPin className="w-3.5 h-3.5" /> Shipping Details
               </div>
-              <p className="font-semibold text-forest">{order.shippingAddress.fullName}</p>
-              <p className="text-xs text-bark/75 leading-relaxed">
+              <p className="font-semibold text-forest dark:text-night-text">
+                {order.shippingAddress.fullName}
+              </p>
+              <p className="text-xs text-bark/75 dark:text-night-muted leading-relaxed">
                 {order.shippingAddress.street}
                 <br />
                 {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
@@ -267,22 +271,22 @@ export default function OrderDetailPage() {
               </p>
             </div>
 
-            <div className="border-t border-bark/10 pt-3">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light mb-1">
+            <div className="border-t border-bark/10 dark:border-night-border pt-3">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent mb-1">
                 <CreditCard className="w-3.5 h-3.5" /> Payment
               </div>
-              <p className="text-xs text-bark/80">
+              <p className="text-xs text-bark/80 dark:text-night-muted">
                 {order.paymentMethod === 'card' ? 'Card' : 'Cash on Delivery'} ·{' '}
                 <span className="capitalize font-semibold">{order.paymentStatus}</span>
               </p>
             </div>
 
             {order.notes && (
-              <div className="border-t border-bark/10 pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light mb-1">
+              <div className="border-t border-bark/10 dark:border-night-border pt-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent mb-1">
                   <Truck className="w-3.5 h-3.5" /> Delivery Notes
                 </div>
-                <p className="text-xs text-bark/75">{order.notes}</p>
+                <p className="text-xs text-bark/75 dark:text-night-muted">{order.notes}</p>
               </div>
             )}
           </div>

@@ -35,11 +35,13 @@ export default function Rating({
               onMouseEnter={() => setHovered(star)}
               onMouseLeave={() => setHovered(0)}
               aria-label={`Rate ${star} out of 5 stars`}
-              className="p-0.5 rounded focus:outline-none focus:ring-2 focus:ring-forest/30 transition-transform hover:scale-110"
+              className="p-0.5 rounded focus:outline-none focus:ring-2 focus:ring-forest/30 dark:focus:ring-night-accent/40 transition-transform hover:scale-110"
             >
               <Star
                 className={`${starSize} transition-colors ${
-                  filled ? 'fill-harvest text-harvest' : 'text-bark/25'
+                  filled
+                    ? 'fill-harvest text-harvest dark:fill-amber-400 dark:text-amber-400'
+                    : 'text-bark/25 dark:text-night-muted/40'
                 }`}
               />
             </button>
@@ -58,18 +60,20 @@ export default function Rating({
           <Star
             key={star}
             className={`${starSize} ${
-              star <= rounded ? 'fill-harvest text-harvest' : 'text-bark/20'
+              star <= rounded
+                ? 'fill-harvest text-harvest dark:fill-amber-400 dark:text-amber-400'
+                : 'text-bark/20 dark:text-night-muted/35'
             }`}
           />
         ))}
       </span>
       {showValue && (
-        <span className="text-xs font-semibold text-bark">
+        <span className="text-xs font-semibold text-bark dark:text-night-text">
           {Number(value || 0).toFixed(1)}
         </span>
       )}
       {count !== undefined && (
-        <span className="text-xs text-bark/60">({count})</span>
+        <span className="text-xs text-bark/60 dark:text-night-muted">({count})</span>
       )}
     </span>
   );

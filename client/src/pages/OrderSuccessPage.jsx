@@ -64,26 +64,26 @@ export default function OrderSuccessPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="rounded-3xl bg-white border border-bark/10 p-6 sm:p-10 shadow-sm space-y-8">
+      <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 sm:p-10 shadow-sm space-y-8">
         {/* Thank-you banner */}
-        <div className="text-center space-y-3 border-b border-bark/10 pb-8">
-          <div className="w-16 h-16 rounded-full bg-sage-soft text-forest flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-9 h-9 text-forest" />
+        <div className="text-center space-y-3 border-b border-bark/10 dark:border-night-border pb-8">
+          <div className="w-16 h-16 rounded-full bg-sage-soft text-forest dark:bg-emerald-950/70 dark:text-night-accent flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-9 h-9" />
           </div>
-          <p className="text-xs uppercase tracking-widest text-forest-light font-semibold">
+          <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold">
             Harvest Order Confirmed
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-forest dark:text-night-text">
             Thank You for Supporting Local Farms!
           </h1>
-          <p className="text-sm text-bark/75 max-w-lg mx-auto">
+          <p className="text-sm text-bark/75 dark:text-night-muted max-w-lg mx-auto">
             Our partner growers have received your order and will harvest your produce fresh for dispatch.
           </p>
           <div className="inline-flex flex-wrap items-center justify-center gap-2 pt-2 text-xs">
-            <span className="px-3.5 py-1.5 rounded-full bg-linen font-semibold text-forest">
+            <span className="px-3.5 py-1.5 rounded-full bg-linen dark:bg-night-elevated font-semibold text-forest dark:text-night-text">
               Order Number: {order.orderNumber}
             </span>
-            <span className="px-3.5 py-1.5 rounded-full bg-cream border border-bark/10 text-bark/70">
+            <span className="px-3.5 py-1.5 rounded-full bg-cream dark:bg-night-bg border border-bark/10 dark:border-night-border text-bark/70 dark:text-night-muted">
               ID: {order._id}
             </span>
           </div>
@@ -91,12 +91,14 @@ export default function OrderSuccessPage() {
 
         {/* Key info grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
-          <div className="rounded-2xl bg-cream/70 border border-bark/10 p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light">
+          <div className="rounded-2xl bg-cream/70 dark:bg-night-elevated border border-bark/10 dark:border-night-border p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent">
               <MapPin className="w-3.5 h-3.5" /> Shipping Address
             </div>
-            <p className="font-semibold text-forest">{order.shippingAddress.fullName}</p>
-            <p className="text-xs text-bark/75">
+            <p className="font-semibold text-forest dark:text-night-text">
+              {order.shippingAddress.fullName}
+            </p>
+            <p className="text-xs text-bark/75 dark:text-night-muted">
               {order.shippingAddress.street}
               <br />
               {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
@@ -106,53 +108,61 @@ export default function OrderSuccessPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-cream/70 border border-bark/10 p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light">
+          <div className="rounded-2xl bg-cream/70 dark:bg-night-elevated border border-bark/10 dark:border-night-border p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent">
               <CreditCard className="w-3.5 h-3.5" /> Payment Method
             </div>
-            <p className="font-semibold text-forest">
+            <p className="font-semibold text-forest dark:text-night-text">
               {order.paymentMethod === 'card' ? 'Card Payment' : 'Cash on Delivery'}
             </p>
-            <p className="text-xs text-bark/70 capitalize">
+            <p className="text-xs text-bark/70 dark:text-night-muted capitalize">
               Payment status: <span className="font-semibold">{order.paymentStatus}</span>
             </p>
           </div>
 
-          <div className="rounded-2xl bg-cream/70 border border-bark/10 p-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light">
+          <div className="rounded-2xl bg-cream/70 dark:bg-night-elevated border border-bark/10 dark:border-night-border p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase text-forest-light dark:text-night-accent">
               <Truck className="w-3.5 h-3.5" /> Estimated Delivery
             </div>
-            <p className="font-semibold text-forest">{getEstimatedDeliveryRange(order.createdAt)}</p>
-            <p className="text-xs text-bark/70">Fresh farm crate dispatch (2–3 business days)</p>
+            <p className="font-semibold text-forest dark:text-night-text">
+              {getEstimatedDeliveryRange(order.createdAt)}
+            </p>
+            <p className="text-xs text-bark/70 dark:text-night-muted">
+              Fresh farm crate dispatch (2–3 business days)
+            </p>
           </div>
         </div>
 
         {/* Ordered Items */}
         <div className="space-y-3">
-          <h2 className="font-serif text-xl font-bold text-forest">Items Ordered</h2>
-          <div className="divide-y divide-bark/10 rounded-2xl border border-bark/10 overflow-hidden">
+          <h2 className="font-serif text-xl font-bold text-forest dark:text-night-text">
+            Items Ordered
+          </h2>
+          <div className="divide-y divide-bark/10 dark:divide-night-border rounded-2xl border border-bark/10 dark:border-night-border overflow-hidden">
             {order.items.map((item, idx) => (
               <div
                 key={`${item.product}-${idx}`}
-                className="flex items-center justify-between gap-4 p-4 bg-white"
+                className="flex items-center justify-between gap-4 p-4 bg-white dark:bg-night-surface"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {item.imageUrl && (
                     <img
                       src={item.imageUrl}
                       alt={item.name}
-                      className="w-14 h-12 rounded-xl object-cover bg-linen shrink-0"
+                      className="w-14 h-12 rounded-xl object-cover bg-linen dark:bg-night-elevated shrink-0"
                     />
                   )}
                   <div className="min-w-0">
-                    <p className="font-semibold text-sm text-forest truncate">{item.name}</p>
-                    <p className="text-xs text-bark/65">
+                    <p className="font-semibold text-sm text-forest dark:text-night-text truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-bark/65 dark:text-night-muted">
                       {item.quantity} × {formatCurrency(item.price)} / {item.unit}
                       {item.farmName ? ` · ${item.farmName}` : ''}
                     </p>
                   </div>
                 </div>
-                <span className="font-bold text-sm text-forest shrink-0">
+                <span className="font-bold text-sm text-forest dark:text-night-text shrink-0">
                   {formatCurrency(item.price * item.quantity)}
                 </span>
               </div>
@@ -161,21 +171,21 @@ export default function OrderSuccessPage() {
 
           <div className="flex justify-end pt-2">
             <div className="w-full sm:w-72 space-y-1.5 text-sm">
-              <div className="flex justify-between text-bark/75">
+              <div className="flex justify-between text-bark/75 dark:text-night-muted">
                 <span>Items Subtotal</span>
                 <span>{formatCurrency(order.itemsPrice)}</span>
               </div>
-              <div className="flex justify-between text-bark/75">
+              <div className="flex justify-between text-bark/75 dark:text-night-muted">
                 <span>Farm Delivery</span>
                 <span>
                   {order.shippingPrice === 0 ? 'Free' : formatCurrency(order.shippingPrice)}
                 </span>
               </div>
-              <div className="flex justify-between text-bark/75">
+              <div className="flex justify-between text-bark/75 dark:text-night-muted">
                 <span>Tax</span>
                 <span>{formatCurrency(order.taxPrice)}</span>
               </div>
-              <div className="border-t border-bark/10 pt-2 flex justify-between font-bold text-base text-forest">
+              <div className="border-t border-bark/10 dark:border-night-border pt-2 flex justify-between font-bold text-base text-forest dark:text-night-text">
                 <span>Order Total</span>
                 <span>{formatCurrency(order.totalPrice)}</span>
               </div>
@@ -184,16 +194,16 @@ export default function OrderSuccessPage() {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-bark/10">
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-4 border-t border-bark/10 dark:border-night-border">
           <Link
             to={`/orders/${order._id}`}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-forest text-cream text-sm font-semibold hover:bg-forest-light transition"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft text-sm font-semibold transition"
           >
             <Package className="w-4 h-4" /> View order
           </Link>
           <Link
             to="/shop"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-forest/25 text-forest text-sm font-semibold hover:bg-linen transition"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-forest/25 text-forest hover:bg-linen dark:border-night-border dark:text-night-text dark:hover:bg-night-elevated text-sm font-semibold transition"
           >
             <ShoppingBag className="w-4 h-4" /> Continue shopping
           </Link>

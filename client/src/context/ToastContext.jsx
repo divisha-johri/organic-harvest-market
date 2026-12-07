@@ -28,14 +28,14 @@ export function ToastProvider({ children }) {
             key={toast.id}
             className={`pointer-events-auto flex items-start gap-3 rounded-xl px-4 py-3 shadow-lg border text-sm font-medium transition-all ${
               toast.type === 'error'
-                ? 'bg-red-50 border-red-200 text-red-900'
-                : 'bg-forest text-cream border-forest-light'
+                ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-950/95 dark:border-red-800 dark:text-red-100'
+                : 'bg-forest text-cream border-forest-light dark:bg-night-elevated dark:text-night-text dark:border-night-border'
             }`}
           >
             {toast.type === 'error' ? (
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-sage shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-sage dark:text-night-accent shrink-0 mt-0.5" />
             )}
             <span className="flex-1">{toast.message}</span>
             <button

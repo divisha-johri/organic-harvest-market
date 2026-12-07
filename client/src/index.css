@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-cream text-bark font-sans;
+    @apply bg-cream text-bark font-sans transition-colors duration-200 dark:bg-night-bg dark:text-night-text;
   }
 
   h1, h2, h3, .font-display {

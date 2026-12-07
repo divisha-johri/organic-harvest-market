@@ -8,6 +8,9 @@ import { useToast } from '../context/ToastContext';
 import { formatCurrency } from '../utils/formatters';
 import EmptyState from '../components/EmptyState';
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-bark placeholder:text-bark/45 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30 dark:border-night-border dark:bg-night-elevated dark:text-night-text dark:placeholder:text-night-muted/60 dark:focus:ring-night-accent/40';
+
 export default function CheckoutPage() {
   const { user } = useAuth();
   const { items, subtotal, shippingEstimate, taxEstimate, totalEstimate, clearCart } = useCart();
@@ -67,79 +70,97 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="font-serif text-3xl font-bold text-forest mb-8">Farm-to-Door Checkout</h1>
+      <h1 className="font-serif text-3xl font-bold text-forest dark:text-night-text mb-8">
+        Farm-to-Door Checkout
+      </h1>
 
       <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
-            <h2 className="font-serif text-xl font-bold text-forest">Delivery Details</h2>
+          <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-4">
+            <h2 className="font-serif text-xl font-bold text-forest dark:text-night-text">
+              Delivery Details
+            </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-bark/75 mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  Full Name
+                </label>
                 <input
                   required
                   value={shippingAddress.fullName}
                   onChange={(e) => handleField('fullName', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-bark/75 mb-1">Street Address</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  Street Address
+                </label>
                 <input
                   required
                   value={shippingAddress.street}
                   onChange={(e) => handleField('street', e.target.value)}
                   placeholder="742 Evergreen Terrace"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-bark/75 mb-1">City</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  City
+                </label>
                 <input
                   required
                   value={shippingAddress.city}
                   onChange={(e) => handleField('city', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-bark/75 mb-1">State / Region</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  State / Region
+                </label>
                 <input
                   required
                   value={shippingAddress.state}
                   onChange={(e) => handleField('state', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-bark/75 mb-1">Postal Code</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  Postal Code
+                </label>
                 <input
                   required
                   value={shippingAddress.postalCode}
                   onChange={(e) => handleField('postalCode', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-bark/75 mb-1">Phone Number</label>
+                <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
+                  Phone Number
+                </label>
                 <input
                   required
                   value={shippingAddress.phone}
                   onChange={(e) => handleField('phone', e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                  className={INPUT_CLASS}
                 />
               </div>
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
-            <h2 className="font-serif text-xl font-bold text-forest">Payment Method</h2>
+          <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-4">
+            <h2 className="font-serif text-xl font-bold text-forest dark:text-night-text">
+              Payment Method
+            </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -147,14 +168,18 @@ export default function CheckoutPage() {
                 onClick={() => setPaymentMethod('card')}
                 className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
                   paymentMethod === 'card'
-                    ? 'border-forest bg-sage-soft/40'
-                    : 'border-bark/15 hover:bg-linen/60'
+                    ? 'border-forest bg-sage-soft/40 dark:border-night-accent dark:bg-emerald-950/60'
+                    : 'border-bark/15 hover:bg-linen/60 dark:border-night-border dark:hover:bg-night-elevated'
                 }`}
               >
-                <CreditCard className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+                <CreditCard className="w-5 h-5 text-forest dark:text-night-accent shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-forest">Pay Now (Card)</p>
-                  <p className="text-xs text-bark/65">Instant order confirmation</p>
+                  <p className="text-sm font-semibold text-forest dark:text-night-text">
+                    Pay Now (Card)
+                  </p>
+                  <p className="text-xs text-bark/65 dark:text-night-muted">
+                    Instant order confirmation
+                  </p>
                 </div>
               </button>
 
@@ -163,20 +188,24 @@ export default function CheckoutPage() {
                 onClick={() => setPaymentMethod('cod')}
                 className={`p-4 rounded-2xl border text-left transition flex items-start gap-3 ${
                   paymentMethod === 'cod'
-                    ? 'border-forest bg-sage-soft/40'
-                    : 'border-bark/15 hover:bg-linen/60'
+                    ? 'border-forest bg-sage-soft/40 dark:border-night-accent dark:bg-emerald-950/60'
+                    : 'border-bark/15 hover:bg-linen/60 dark:border-night-border dark:hover:bg-night-elevated'
                 }`}
               >
-                <Truck className="w-5 h-5 text-forest shrink-0 mt-0.5" />
+                <Truck className="w-5 h-5 text-forest dark:text-night-accent shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-forest">Cash on Delivery</p>
-                  <p className="text-xs text-bark/65">Pay when your crate arrives</p>
+                  <p className="text-sm font-semibold text-forest dark:text-night-text">
+                    Cash on Delivery
+                  </p>
+                  <p className="text-xs text-bark/65 dark:text-night-muted">
+                    Pay when your crate arrives
+                  </p>
                 </div>
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-bark/75 mb-1">
+              <label className="block text-xs font-semibold text-bark/75 dark:text-night-muted mb-1">
                 Delivery Instructions (optional)
               </label>
               <textarea
@@ -184,42 +213,44 @@ export default function CheckoutPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Leave crate on shaded front porch..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-bark/15 bg-cream/50 text-sm focus:outline-none focus:ring-2 focus:ring-forest/30"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
         </div>
 
         {/* Summary */}
-        <div className="rounded-3xl bg-white border border-bark/10 p-6 shadow-sm space-y-4">
-          <h2 className="font-serif text-xl font-bold text-forest">Harvest Crate</h2>
+        <div className="rounded-3xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm space-y-4">
+          <h2 className="font-serif text-xl font-bold text-forest dark:text-night-text">
+            Harvest Crate
+          </h2>
           <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
             {items.map((item) => (
               <div key={item.productId} className="flex justify-between text-xs gap-2">
-                <span className="text-bark/80">
+                <span className="text-bark/80 dark:text-night-muted">
                   {item.quantity} × {item.name} ({formatCurrency(item.price)} / {item.unit})
                 </span>
-                <span className="font-semibold text-forest shrink-0">
+                <span className="font-semibold text-forest dark:text-night-text shrink-0">
                   {formatCurrency(item.price * item.quantity)}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-bark/10 pt-3 space-y-2 text-sm">
-            <div className="flex justify-between text-bark/75">
+          <div className="border-t border-bark/10 dark:border-night-border pt-3 space-y-2 text-sm">
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Subtotal</span>
               <span>{formatCurrency(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-bark/75">
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Delivery</span>
               <span>{shippingEstimate === 0 ? 'Free' : formatCurrency(shippingEstimate)}</span>
             </div>
-            <div className="flex justify-between text-bark/75">
+            <div className="flex justify-between text-bark/75 dark:text-night-muted">
               <span>Tax (8%)</span>
               <span>{formatCurrency(taxEstimate)}</span>
             </div>
-            <div className="border-t border-bark/10 pt-2.5 flex justify-between font-bold text-base text-forest">
+            <div className="border-t border-bark/10 dark:border-night-border pt-2.5 flex justify-between font-bold text-base text-forest dark:text-night-text">
               <span>Total</span>
               <span>{formatCurrency(totalEstimate)}</span>
             </div>
@@ -228,7 +259,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-forest text-cream font-semibold text-sm hover:bg-forest-light disabled:opacity-60 transition"
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-forest text-cream hover:bg-forest-light dark:bg-sage dark:text-forest-dark dark:hover:bg-sage-soft font-semibold text-sm disabled:opacity-60 transition"
           >
             <CheckCircle2 className="w-4 h-4" />
             {submitting ? 'Placing Harvest Order...' : 'Place Harvest Order'}

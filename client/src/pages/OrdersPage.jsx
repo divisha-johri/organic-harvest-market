@@ -34,11 +34,7 @@ export default function OrdersPage() {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-10">
-        <ErrorState
-          title="Could not load orders"
-          message={error}
-          onRetry={loadOrders}
-        />
+        <ErrorState title="Could not load orders" message={error} onRetry={loadOrders} />
       </div>
     );
   }
@@ -46,8 +42,10 @@ export default function OrdersPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="flex items-center gap-2.5 mb-8">
-        <Package className="w-7 h-7 text-forest" />
-        <h1 className="font-serif text-3xl font-bold text-forest">My Harvest Orders</h1>
+        <Package className="w-7 h-7 text-forest dark:text-night-accent" />
+        <h1 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
+          My Harvest Orders
+        </h1>
       </div>
 
       {orders.length === 0 ? (
@@ -63,15 +61,15 @@ export default function OrdersPage() {
             <Link
               key={order._id}
               to={`/orders/${order._id}`}
-              className="block rounded-2xl bg-white border border-bark/10 p-5 sm:p-6 shadow-sm hover:border-forest/35 hover:shadow-md transition space-y-4 group"
+              className="block rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 sm:p-6 shadow-sm hover:border-forest/35 dark:hover:border-night-accent/60 hover:shadow-md transition space-y-4 group"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bark/10 pb-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bark/10 dark:border-night-border pb-3.5">
                 <div>
-                  <span className="font-serif text-lg font-bold text-forest group-hover:text-forest-light inline-flex items-center gap-1.5">
+                  <span className="font-serif text-lg font-bold text-forest dark:text-night-text group-hover:text-forest-light dark:group-hover:text-night-accent inline-flex items-center gap-1.5">
                     {order.orderNumber}
                     <ArrowRight className="w-4 h-4 opacity-60 group-hover:translate-x-0.5 transition-transform" />
                   </span>
-                  <div className="flex items-center gap-3 text-xs text-bark/65 mt-0.5">
+                  <div className="flex items-center gap-3 text-xs text-bark/65 dark:text-night-muted mt-0.5">
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
                       {formatDate(order.createdAt)}
@@ -90,27 +88,34 @@ export default function OrdersPage() {
                   >
                     {order.status}
                   </Badge>
-                  <span className="text-lg font-bold text-forest">{formatCurrency(order.totalPrice)}</span>
+                  <span className="text-lg font-bold text-forest dark:text-night-text">
+                    {formatCurrency(order.totalPrice)}
+                  </span>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">
                 {order.items.map((item, idx) => (
-                  <div key={`${item.product}-${idx}`} className="flex items-center gap-3 bg-cream/60 rounded-xl p-2.5">
+                  <div
+                    key={`${item.product}-${idx}`}
+                    className="flex items-center gap-3 bg-cream/60 dark:bg-night-elevated rounded-xl p-2.5"
+                  >
                     {item.imageUrl && (
                       <img
                         src={item.imageUrl}
                         alt={item.name}
-                        className="w-14 h-12 rounded-lg object-cover bg-linen"
+                        className="w-14 h-12 rounded-lg object-cover bg-linen dark:bg-night-bg"
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-forest truncate">{item.name}</p>
-                      <p className="text-xs text-bark/65">
+                      <p className="text-sm font-semibold text-forest dark:text-night-text truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-bark/65 dark:text-night-muted">
                         {item.quantity} × {formatCurrency(item.price)} / {item.unit} · {item.farmName}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-forest shrink-0">
+                    <span className="text-xs font-bold text-forest dark:text-night-text shrink-0">
                       {formatCurrency(item.price * item.quantity)}
                     </span>
                   </div>

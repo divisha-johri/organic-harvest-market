@@ -90,10 +90,14 @@ export default function AdminDashboardPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <ShieldCheck className="w-7 h-7 text-harvest" />
+          <ShieldCheck className="w-7 h-7 text-harvest dark:text-amber-400" />
           <div>
-            <h1 className="font-serif text-3xl font-bold text-forest">Farm Operations Console</h1>
-            <p className="text-xs text-bark/65">Manage harvests, partner farms, and customer dispatches</p>
+            <h1 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
+              Farm Operations Console
+            </h1>
+            <p className="text-xs text-bark/65 dark:text-night-muted">
+              Manage harvests, partner farms, and customer dispatches
+            </p>
           </div>
         </div>
         <Button variant="secondary" size="sm" onClick={loadAdminData}>
@@ -103,32 +107,48 @@ export default function AdminDashboardPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
-          <p className="text-xs text-bark/60 font-semibold uppercase">Gross Revenue</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
+          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+            Gross Revenue
+          </p>
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
             {formatCurrency(stats.totalRevenue)}
           </p>
-          <p className="text-[11px] text-bark/55 mt-1">Excludes cancelled orders</p>
+          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
+            Excludes cancelled orders
+          </p>
         </div>
-        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
-          <p className="text-xs text-bark/60 font-semibold uppercase">Total Orders</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalOrders}</p>
-          <p className="text-[11px] text-bark/55 mt-1">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
+          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+            Total Orders
+          </p>
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+            {stats.totalOrders}
+          </p>
+          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
             {stats.ordersByStatus?.pending || 0} pending · {stats.ordersByStatus?.delivered || 0} delivered
           </p>
         </div>
-        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-bark/60 font-semibold uppercase">Customers</p>
-            <Users className="w-4 h-4 text-forest-light" />
+            <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+              Customers
+            </p>
+            <Users className="w-4 h-4 text-forest-light dark:text-night-accent" />
           </div>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalCustomers}</p>
-          <p className="text-[11px] text-bark/55 mt-1">Registered shoppers</p>
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+            {stats.totalCustomers}
+          </p>
+          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">Registered shoppers</p>
         </div>
-        <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
-          <p className="text-xs text-bark/60 font-semibold uppercase">Listed Produce</p>
-          <p className="font-serif text-2xl font-bold text-forest mt-1">{stats.totalProducts}</p>
-          <p className="text-[11px] text-bark/55 mt-1">
+        <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
+          <p className="text-xs text-bark/60 dark:text-night-muted font-semibold uppercase">
+            Listed Produce
+          </p>
+          <p className="font-serif text-2xl font-bold text-forest dark:text-night-text mt-1">
+            {stats.totalProducts}
+          </p>
+          <p className="text-[11px] text-bark/55 dark:text-night-muted mt-1">
             {(stats.lowStockProducts || []).length} low stock (≤ 10)
           </p>
         </div>
@@ -136,64 +156,77 @@ export default function AdminDashboardPage() {
 
       {/* Analytics Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-2xl bg-white border border-bark/10 p-6 shadow-sm flex flex-col justify-between">
+        <div className="lg:col-span-2 rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-6 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-forest-light" />
-              <h2 className="font-serif text-lg font-bold text-forest">7-Day Revenue</h2>
+              <BarChart3 className="w-5 h-5 text-forest-light dark:text-night-accent" />
+              <h2 className="font-serif text-lg font-bold text-forest dark:text-night-text">
+                7-Day Revenue
+              </h2>
             </div>
-            <span className="text-xs text-bark/60">UTC daily totals</span>
+            <span className="text-xs text-bark/60 dark:text-night-muted">UTC daily totals</span>
           </div>
 
           <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 border-b border-bark/10 pb-2 min-w-[420px] sm:min-w-0">
-            {(stats.revenueLast7Days || []).map((day) => {
-              const heightPct = day.amount > 0 ? Math.max(8, Math.round((day.amount / maxDailyRevenue) * 100)) : 4;
-              const shortLabel = day.date.slice(5);
-              return (
-                <div key={day.date} className="flex flex-col items-center justify-end h-full group">
-                  <span className="text-[10px] font-semibold text-forest mb-1 opacity-80 group-hover:opacity-100">
-                    {formatCurrency(day.amount)}
-                  </span>
-                  <div className="w-full max-w-[42px] flex-1 flex items-end">
-                    <div
-                      style={{ height: `${heightPct}%` }}
-                      title={`${day.date}: ${formatCurrency(day.amount)}`}
-                      className={`w-full rounded-t-lg transition-all ${
-                        day.amount > 0 ? 'bg-forest hover:bg-forest-light' : 'bg-linen'
-                      }`}
-                    />
+            <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44 pt-6 border-b border-bark/10 dark:border-night-border pb-2 min-w-[420px] sm:min-w-0">
+              {(stats.revenueLast7Days || []).map((day) => {
+                const heightPct =
+                  day.amount > 0 ? Math.max(8, Math.round((day.amount / maxDailyRevenue) * 100)) : 4;
+                const shortLabel = day.date.slice(5);
+                return (
+                  <div key={day.date} className="flex flex-col items-center justify-end h-full group">
+                    <span className="text-[10px] font-semibold text-forest dark:text-night-accent mb-1 opacity-85 group-hover:opacity-100">
+                      {formatCurrency(day.amount)}
+                    </span>
+                    <div className="w-full max-w-[42px] flex-1 flex items-end">
+                      <div
+                        style={{ height: `${heightPct}%` }}
+                        title={`${day.date}: ${formatCurrency(day.amount)}`}
+                        className={`w-full rounded-t-lg transition-all ${
+                          day.amount > 0
+                            ? 'bg-forest hover:bg-forest-light dark:bg-sage dark:hover:bg-sage-soft'
+                            : 'bg-linen dark:bg-night-elevated'
+                        }`}
+                      />
+                    </div>
+                    <span className="text-[11px] text-bark/65 dark:text-night-muted mt-2 font-medium">
+                      {shortLabel}
+                    </span>
                   </div>
-                  <span className="text-[11px] text-bark/65 mt-2 font-medium">{shortLabel}</span>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-harvest" />
-                <h2 className="font-serif text-base font-bold text-forest">Low-Stock Alerts (≤ 10)</h2>
+                <AlertTriangle className="w-4 h-4 text-harvest dark:text-amber-400" />
+                <h2 className="font-serif text-base font-bold text-forest dark:text-night-text">
+                  Low-Stock Alerts (≤ 10)
+                </h2>
               </div>
-              <span className="text-xs font-semibold text-harvest">
+              <span className="text-xs font-semibold text-harvest dark:text-amber-400">
                 {(stats.lowStockProducts || []).length}
               </span>
             </div>
             {(stats.lowStockProducts || []).length === 0 ? (
-              <p className="text-xs text-bark/60">All produce items have healthy stock levels.</p>
+              <p className="text-xs text-bark/60 dark:text-night-muted">
+                All produce items have healthy stock levels.
+              </p>
             ) : (
               <ul className="space-y-2 max-h-40 overflow-y-auto pr-1">
                 {stats.lowStockProducts.map((item) => (
                   <li
                     key={item._id}
-                    className="flex items-center justify-between text-xs bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2"
+                    className="flex items-center justify-between text-xs bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/50 rounded-xl px-3 py-2"
                   >
-                    <span className="font-medium text-bark truncate pr-2">{item.name}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">
+                    <span className="font-medium text-bark dark:text-night-text truncate pr-2">
+                      {item.name}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/70 dark:text-amber-200 font-bold shrink-0">
                       {item.stock} {item.unit || ''}
                     </span>
                   </li>
@@ -202,21 +235,25 @@ export default function AdminDashboardPage() {
             )}
           </div>
 
-          <div className="rounded-2xl bg-white border border-bark/10 p-5 shadow-sm">
+          <div className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
-              <TrendingUp className="w-4 h-4 text-forest-light" />
-              <h2 className="font-serif text-base font-bold text-forest">Top Selling Produce</h2>
+              <TrendingUp className="w-4 h-4 text-forest-light dark:text-night-accent" />
+              <h2 className="font-serif text-base font-bold text-forest dark:text-night-text">
+                Top Selling Produce
+              </h2>
             </div>
             {(stats.topProducts || []).length === 0 ? (
-              <p className="text-xs text-bark/60">No completed sales recorded yet.</p>
+              <p className="text-xs text-bark/60 dark:text-night-muted">
+                No completed sales recorded yet.
+              </p>
             ) : (
               <ul className="space-y-2">
                 {stats.topProducts.map((item, idx) => (
                   <li key={`${item.productId}-${idx}`} className="flex items-center justify-between text-xs">
-                    <span className="text-bark/85 truncate pr-2">
+                    <span className="text-bark/85 dark:text-night-muted truncate pr-2">
                       {idx + 1}. {item.name}
                     </span>
-                    <span className="font-semibold text-forest shrink-0">
+                    <span className="font-semibold text-forest dark:text-night-accent shrink-0">
                       {item.quantitySold} sold
                     </span>
                   </li>
@@ -228,7 +265,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-bark/10 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-bark/10 dark:border-night-border pb-3">
         {[
           { id: 'orders', label: 'Orders', icon: Package },
           { id: 'products', label: 'Produce Catalog', icon: Sprout },
@@ -242,8 +279,8 @@ export default function AdminDashboardPage() {
               onClick={() => setTab(item.id)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition ${
                 tab === item.id
-                  ? 'bg-forest text-cream'
-                  : 'bg-linen text-bark/75 hover:bg-sage-soft/70'
+                  ? 'bg-forest text-cream dark:bg-sage dark:text-forest-dark'
+                  : 'bg-linen text-bark/75 hover:bg-sage-soft/70 dark:bg-night-elevated dark:text-night-muted dark:hover:bg-night-border dark:hover:text-night-text'
               }`}
             >
               <Icon className="w-4 h-4" />

@@ -24,10 +24,12 @@ export default function ErrorState({
   }, [isServerStarting, onRetry]);
 
   return (
-    <div className="rounded-2xl border border-bark/15 bg-white p-8 text-center max-w-lg mx-auto my-8 shadow-sm">
+    <div className="rounded-2xl border border-bark/15 dark:border-night-border bg-white dark:bg-night-surface p-8 text-center max-w-lg mx-auto my-8 shadow-sm">
       <div
         className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 ${
-          isServerStarting ? 'bg-amber-50 text-harvest' : 'bg-red-50 text-red-600'
+          isServerStarting
+            ? 'bg-amber-50 text-harvest dark:bg-amber-950/60 dark:text-amber-300'
+            : 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-300'
         }`}
       >
         {isServerStarting ? (
@@ -36,10 +38,10 @@ export default function ErrorState({
           <AlertTriangle className="w-6 h-6" />
         )}
       </div>
-      <h3 className="font-serif text-xl font-semibold text-forest mb-2">
+      <h3 className="font-serif text-xl font-semibold text-forest dark:text-night-text mb-2">
         {isServerStarting ? SERVER_STARTING_MESSAGE : title}
       </h3>
-      <p className="text-sm text-bark/75 mb-5">
+      <p className="text-sm text-bark/75 dark:text-night-muted mb-5">
         {isServerStarting
           ? 'The GreenRoots API is warming up. Checking automatically every 3 seconds...'
           : message}

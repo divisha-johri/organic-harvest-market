@@ -29,7 +29,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <CartProvider>
-            <div className="min-h-screen flex flex-col bg-cream text-bark">
+            <div className="min-h-screen flex flex-col bg-cream text-bark dark:bg-night-bg dark:text-night-text transition-colors duration-200">
               <Navbar />
               <main className="flex-1">
                 <Routes>

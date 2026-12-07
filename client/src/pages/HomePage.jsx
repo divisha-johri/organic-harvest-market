@@ -46,8 +46,8 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-forest text-cream">
-        <div className="absolute inset-0 opacity-20">
+      <section className="relative overflow-hidden bg-forest dark:bg-night-surface text-cream">
+        <div className="absolute inset-0 opacity-20 dark:opacity-15">
           <img
             src="https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1600&q=80"
             alt="Fresh organic farm harvest"
@@ -56,14 +56,14 @@ export default function HomePage() {
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 grid lg:grid-cols-2 gap-12 items-center">
           <div>
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-sage-soft text-xs font-semibold uppercase tracking-wider mb-6">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-sage-soft dark:text-night-accent text-xs font-semibold uppercase tracking-wider mb-6">
               <Sprout className="w-3.5 h-3.5" />
               Direct From Certified Organic Farms
             </span>
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight text-white mb-6">
               Harvested at Dawn, Delivered to Your Kitchen.
             </h1>
-            <p className="text-base sm:text-lg text-cream/85 max-w-xl mb-8 leading-relaxed">
+            <p className="text-base sm:text-lg text-cream/85 dark:text-night-text/85 max-w-xl mb-8 leading-relaxed">
               Skip the warehouse cold storage. Order heirloom vegetables, orchard fruits, and pasture-raised staples directly from local regenerative farmers.
             </p>
             <div className="flex flex-wrap gap-4">
@@ -114,10 +114,17 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <p className="text-xs uppercase tracking-widest text-forest-light font-semibold mb-1">Browse by Aisle</p>
-            <h2 className="font-serif text-3xl font-bold text-forest">Seasonal Organic Aisles</h2>
+            <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold mb-1">
+              Browse by Aisle
+            </p>
+            <h2 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
+              Seasonal Organic Aisles
+            </h2>
           </div>
-          <Link to="/shop" className="text-sm font-semibold text-forest hover:text-forest-light inline-flex items-center gap-1">
+          <Link
+            to="/shop"
+            className="text-sm font-semibold text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft inline-flex items-center gap-1"
+          >
             View all <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -127,13 +134,13 @@ export default function HomePage() {
             <Link
               key={cat.name}
               to={`/shop?category=${encodeURIComponent(cat.name)}`}
-              className="rounded-2xl bg-white border border-bark/10 p-5 hover:border-forest/40 hover:shadow-md transition group"
+              className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border p-5 hover:border-forest/40 dark:hover:border-night-accent/60 hover:shadow-md transition group"
             >
               <div className="text-3xl mb-3">{cat.icon}</div>
-              <h3 className="font-serif font-semibold text-forest group-hover:text-forest-light transition">
+              <h3 className="font-serif font-semibold text-forest dark:text-night-text group-hover:text-forest-light dark:group-hover:text-night-accent transition">
                 {cat.name}
               </h3>
-              <p className="text-xs text-bark/65 mt-1">{cat.desc}</p>
+              <p className="text-xs text-bark/65 dark:text-night-muted mt-1">{cat.desc}</p>
             </Link>
           ))}
         </div>
@@ -143,10 +150,17 @@ export default function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <p className="text-xs uppercase tracking-widest text-forest-light font-semibold mb-1">Picked This Week</p>
-            <h2 className="font-serif text-3xl font-bold text-forest">Featured Harvests</h2>
+            <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold mb-1">
+              Picked This Week
+            </p>
+            <h2 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
+              Featured Harvests
+            </h2>
           </div>
-          <Link to="/shop" className="text-sm font-semibold text-forest hover:text-forest-light inline-flex items-center gap-1">
+          <Link
+            to="/shop"
+            className="text-sm font-semibold text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft inline-flex items-center gap-1"
+          >
             Explore market <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -177,14 +191,21 @@ export default function HomePage() {
 
       {/* Partner Farms Preview */}
       {farms.length > 0 && (
-        <section className="bg-linen/80 border-y border-bark/10 mt-16 py-16">
+        <section className="bg-linen/80 dark:bg-night-surface/60 border-y border-bark/10 dark:border-night-border mt-16 py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-end justify-between mb-8">
               <div>
-                <p className="text-xs uppercase tracking-widest text-forest-light font-semibold mb-1">Know Your Grower</p>
-                <h2 className="font-serif text-3xl font-bold text-forest">Partner Regenerative Farms</h2>
+                <p className="text-xs uppercase tracking-widest text-forest-light dark:text-night-accent font-semibold mb-1">
+                  Know Your Grower
+                </p>
+                <h2 className="font-serif text-3xl font-bold text-forest dark:text-night-text">
+                  Partner Regenerative Farms
+                </h2>
               </div>
-              <Link to="/farms" className="text-sm font-semibold text-forest hover:text-forest-light inline-flex items-center gap-1">
+              <Link
+                to="/farms"
+                className="text-sm font-semibold text-forest hover:text-forest-light dark:text-night-accent dark:hover:text-sage-soft inline-flex items-center gap-1"
+              >
                 All farms <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -194,9 +215,9 @@ export default function HomePage() {
                 <Link
                   key={farm._id}
                   to={`/shop?farm=${farm._id}`}
-                  className="rounded-2xl bg-white border border-bark/10 overflow-hidden hover:shadow-md transition group flex flex-col"
+                  className="rounded-2xl bg-white dark:bg-night-surface border border-bark/10 dark:border-night-border overflow-hidden hover:shadow-md transition group flex flex-col"
                 >
-                  <div className="aspect-[16/10] overflow-hidden bg-linen">
+                  <div className="aspect-[16/10] overflow-hidden bg-linen dark:bg-night-elevated">
                     <img
                       src={farm.imageUrl}
                       alt={farm.name}
@@ -204,17 +225,21 @@ export default function HomePage() {
                     />
                   </div>
                   <div className="p-5 flex-1 flex flex-col">
-                    <div className="flex items-center gap-1.5 text-xs text-forest-light font-semibold mb-1">
+                    <div className="flex items-center gap-1.5 text-xs text-forest-light dark:text-night-accent font-semibold mb-1">
                       <MapPin className="w-3.5 h-3.5" />
                       {farm.location}
                     </div>
-                    <h3 className="font-serif text-xl font-bold text-forest mb-2">{farm.name}</h3>
-                    <p className="text-sm text-bark/70 line-clamp-2 mb-4 flex-1">{farm.bio}</p>
+                    <h3 className="font-serif text-xl font-bold text-forest dark:text-night-text mb-2">
+                      {farm.name}
+                    </h3>
+                    <p className="text-sm text-bark/70 dark:text-night-muted line-clamp-2 mb-4 flex-1">
+                      {farm.bio}
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {(farm.certifications || []).slice(0, 2).map((cert) => (
                         <span
                           key={cert}
-                          className="px-2.5 py-0.5 rounded-full bg-sage-soft text-forest text-xs font-medium"
+                          className="px-2.5 py-0.5 rounded-full bg-sage-soft text-forest dark:bg-emerald-950/70 dark:text-night-accent dark:border dark:border-emerald-800/50 text-xs font-medium"
                         >
                           {cert}
                         </span>
