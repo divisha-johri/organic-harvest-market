@@ -402,6 +402,176 @@
   animation: grParticleRise 6.5s ease-in-out infinite;
 }
 
+/* Intro Screen Keyframes (transform + opacity + SVG stroke) */
+@keyframes grIntroGlow {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grIntroStroke {
+  from {
+    stroke-dashoffset: 130;
+    opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes grIntroFill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes grIntroLetter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes grIntroSunRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes grIntroDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) rotate(-6deg);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8px, -170px, 0) rotate(12deg);
+  }
+}
+
+@keyframes grIntroProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes grIntroExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+}
+
+@keyframes grIntroReducedFade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.gr-intro-glow {
+  animation: grIntroGlow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0s both;
+}
+
+.gr-intro-stroke-slow {
+  stroke-dasharray: 130;
+  stroke-dashoffset: 130;
+  animation: grIntroStroke 0.85s ease-out 0.3s forwards;
+}
+
+.gr-intro-stroke {
+  stroke-dasharray: 130;
+  stroke-dashoffset: 130;
+  animation: grIntroStroke 0.7s ease-out 0.45s forwards;
+}
+
+.gr-intro-badge-fill {
+  opacity: 0;
+  animation: grIntroFill 0.45s ease-out 0.85s forwards;
+}
+
+.gr-intro-fill {
+  opacity: 0;
+  animation: grIntroFill 0.4s ease-out 0.95s forwards;
+}
+
+.gr-intro-skip {
+  opacity: 0;
+  animation: grIntroFill 0.35s ease-out 0.8s forwards;
+}
+
+.gr-intro-letter {
+  opacity: 0;
+  animation: grIntroLetter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gr-intro-subtitle {
+  opacity: 0;
+  animation: grIntroLetter 0.48s cubic-bezier(0.22, 1, 0.36, 1) 1.65s both;
+}
+
+.gr-intro-sun {
+  opacity: 0;
+  animation: grIntroSunRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 2.0s both;
+}
+
+.gr-intro-drift {
+  opacity: 0;
+  animation: grIntroDrift 1.45s ease-out both;
+}
+
+.gr-intro-progress {
+  transform: scaleX(0);
+  animation: grIntroProgress 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2.8s forwards;
+}
+
+.gr-intro-exit {
+  animation: grIntroExit 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gr-intro-reduced-fade {
+  animation: grIntroReducedFade 0.6s ease-in-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gr-reveal,
   .gr-reveal-visible,

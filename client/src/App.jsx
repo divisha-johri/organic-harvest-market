@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import IntroScreen, { shouldPlayIntro } from './components/IntroScreen';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -31,24 +33,45 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <CartProvider>
-            <div className="min-h-screen flex flex-col bg-cream text-bark dark:bg-night-bg dark:text-night-text transition-colors duration-200">
-              <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
-              >
-                Skip to main content
-              </a>
-              <Navbar />
-              <main id="main-content" className="flex-1">
-                <AnimatedRoutes />
-              </main>
-              <Footer />
-            </div>
+            <AppShell />
           </CartProvider>
         </AuthProvider>
       </ToastProvider>
       </BrowserRouter>
     </ErrorBoundary>
+  );
+}
+
+function AppShell() {
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const [showIntro, setShowIntro] = useState(() =>
+    shouldPlayIntro(location.pathname, isAuthenticated)
+  );
+
+  useEffect(() => {
+    if (isAuthenticated || location.pathname !== '/') {
+      setShowIntro(false);
+    }
+  }, [isAuthenticated, location.pathname]);
+
+  return (
+    <>
+      {showIntro && <IntroScreen onComplete={() => setShowIntro(false)} />}
+      <div className="min-h-screen flex flex-col bg-cream text-bark dark:bg-night-bg dark:text-night-text transition-colors duration-200">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+        <Navbar />
+        <main id="main-content" className="flex-1">
+          <AnimatedRoutes />
+        </main>
+        <Footer />
+      </div>
+    </>
   );
 }
 

@@ -458,6 +458,16 @@ export default function HomePage() {
     loadHighlights();
   }, [loadHighlights]);
 
+  useEffect(() => {
+    const handleApiWarmed = () => {
+      if (error || featuredProducts.length === 0) {
+        loadHighlights();
+      }
+    };
+    window.addEventListener('greenroots:api-warmed', handleApiWarmed);
+    return () => window.removeEventListener('greenroots:api-warmed', handleApiWarmed);
+  }, [error, featuredProducts.length, loadHighlights]);
+
   // Auto-advance the 3-chapter hero story reel every 4.5s unless reduced motion is preferred
   useEffect(() => {
     const prefersReduced =
